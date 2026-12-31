@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/atlas_theme.dart';
-import '../../../utils/format.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
+import '../sales/till_session.dart';
+import 'detail.dart';
 
 class BusinessMenu extends StatelessWidget {
   const BusinessMenu(this.api, this.access, {super.key});
@@ -20,6 +21,7 @@ class BusinessMenu extends StatelessWidget {
         BusinessView.profit,
         BusinessView.balance,
         BusinessView.trial,
+        BusinessView.tillSales,
       ],
       'Money owed': [BusinessView.receivables, BusinessView.payables],
       'Shop': [
@@ -31,8 +33,15 @@ class BusinessMenu extends StatelessWidget {
       'Operations': [
         BusinessView.sales,
         BusinessView.production,
+        BusinessView.reorder,
         BusinessView.warehouses,
         BusinessView.products,
+      ],
+      'Quality and maintenance': [
+        BusinessView.inspections,
+        BusinessView.nonconformances,
+        BusinessView.maintenance,
+        BusinessView.downtime,
       ],
       'People and partners': [
         BusinessView.customers,
@@ -49,7 +58,7 @@ class BusinessMenu extends StatelessWidget {
             if (group.value.any(access.canBrowse)) ...[
               Txt.eyebrow(group.key, color: context.colors.text2),
               const SizedBox(height: 10),
-              AtlasCard(
+              DexCard(
                 child: Column(
                   children: [
                     for (final view in group.value.where(access.canBrowse))
@@ -91,17 +100,34 @@ class _BusinessPageState extends State<BusinessPage> {
   String? cursor;
   String search = '';
   bool margin = false;
+  DateTimeRange? range;
+  DateTime? asOf;
   late Future<Json> future = load();
 
   Future<Json> load() async {
     if (!widget.access.canBrowse(view)) {
       throw const ErpError('This view is unavailable for this account.');
     }
-    final data = await widget.api.browse(view, search: search, cursor: cursor);
+    final data = await widget.api.browse(
+      view,
+      search: search,
+      cursor: cursor,
+      from: range == null ? null : isoDay(range!.start),
+      to: range != null
+          ? isoDay(range!.end)
+          : asOf == null
+          ? null
+          : isoDay(asOf!),
+    );
     final records = data.rows(view.collection);
     if (view.collection == 'sections') {
       for (final section in records) {
         section.rows('rows');
+      }
+    }
+    if (view == BusinessView.reorder) {
+      for (final group in records) {
+        group.rows('lines');
       }
     }
     if (data['next'] != null && data['next'] is! String) throw invalidReply;
@@ -115,11 +141,40 @@ class _BusinessPageState extends State<BusinessPage> {
     });
   }
 
-  void findRecords(String value) {
-    search = value.trim();
+  Future<void> pickPeriod() async {
+    final today = DateUtils.dateOnly(colomboTime());
+    final first = DateTime(today.year - 5);
+    if (view.period == Period.range) {
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: first,
+        lastDate: today,
+        initialDateRange: range,
+      );
+      if (picked == null || !mounted) return;
+      range = picked;
+    } else {
+      final picked = await showDatePicker(
+        context: context,
+        firstDate: first,
+        lastDate: today,
+        initialDate: asOf ?? today,
+      );
+      if (picked == null || !mounted) return;
+      asOf = picked;
+    }
+    restart();
+  }
+
+  void restart() {
     previous.clear();
     cursor = null;
     reload();
+  }
+
+  void findRecords(String value) {
+    search = value.trim();
+    restart();
   }
 
   @override
@@ -167,6 +222,39 @@ class _BusinessPageState extends State<BusinessPage> {
                 ),
               ),
             ),
+          if (view.period != Period.none)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: pickPeriod,
+                      icon: const Icon(Icons.date_range, size: 18),
+                      label: Text(
+                        range != null
+                            ? '${isoDay(range!.start)} to ${isoDay(range!.end)}'
+                            : asOf != null
+                            ? 'As of ${isoDay(asOf!)}'
+                            : view.period == Period.range
+                            ? 'Choose dates'
+                            : 'Choose date',
+                      ),
+                    ),
+                  ),
+                  if (range != null || asOf != null)
+                    IconButton(
+                      tooltip: 'Clear dates',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        range = null;
+                        asOf = null;
+                        restart();
+                      },
+                    ),
+                ],
+              ),
+            ),
           Expanded(
             child: FutureBuilder<Json>(
               future: future,
@@ -191,15 +279,8 @@ class _BusinessPageState extends State<BusinessPage> {
     ),
   );
 
-  String money(Json row, String field) {
-    final amount = num.tryParse(row.label(field));
-    if (amount == null || !amount.isFinite) return '—';
-    return formatMoney(
-      amount,
-      currency: widget.access.user.object('tenant').label('currency'),
-      cents: true,
-    );
-  }
+  String money(Json row, String field) =>
+      moneyText(widget.access.user, row, field);
 
   Widget results(Json data) {
     final rows = data.rows(view.collection).toList();
@@ -243,7 +324,7 @@ class _BusinessPageState extends State<BusinessPage> {
             style: TextStyle(color: context.colors.dangerInk),
           ),
         if (totals is Json || view == BusinessView.valuation) ...[
-          AtlasCard(
+          DexCard(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
@@ -342,6 +423,10 @@ class _BusinessPageState extends State<BusinessPage> {
     'counted_cash': 'Cash counted',
     'expected_cash': 'Cash expected',
     'variance': 'Cash difference',
+    'ncr_number': 'Quality problem',
+    'raised_by': 'Raised by',
+    'reported_by_name': 'Reported by',
+    'minutes': 'Minutes down',
   };
 
   String label(String key) =>
@@ -363,7 +448,15 @@ class _BusinessPageState extends State<BusinessPage> {
 
   Widget card(Json row, String metric) {
     final title = switch (view) {
-      BusinessView.production || BusinessView.sales => row.label('number'),
+      BusinessView.production ||
+      BusinessView.sales ||
+      BusinessView.nonconformances ||
+      BusinessView.downtime => row.label('number'),
+      BusinessView.tillSales =>
+        '${row.label("business_date")} · ${row.label("register_code")}',
+      BusinessView.reorder => row.label('supplier', 'No supplier set'),
+      BusinessView.inspections => row.label('item'),
+      BusinessView.maintenance => row.label('title'),
       BusinessView.profit || BusinessView.balance => row.label('title'),
       BusinessView.receivables => row.label('customer'),
       BusinessView.payables => row.label('supplier'),
@@ -496,6 +589,52 @@ class _BusinessPageState extends State<BusinessPage> {
         'payment_status',
         'fulfilment_status',
       ],
+      BusinessView.tillSales => [
+        'receipts',
+        'sales_amount',
+        'returns_amount',
+        'discount_total',
+        'tax_amount',
+        'cost_amount',
+        'margin_amount',
+      ],
+      BusinessView.inspections => [
+        'lot',
+        'sku',
+        'quantity',
+        'uom',
+        'lot_status',
+        'source_number',
+        'ncr_number',
+        'notes',
+      ],
+      BusinessView.nonconformances => [
+        'status',
+        'item',
+        'lot',
+        'quantity',
+        'uom',
+        'defect_name',
+        'raised_by',
+        'containment',
+      ],
+      BusinessView.maintenance => [
+        'number',
+        'type',
+        'priority',
+        'due_date',
+        'assignee',
+        'labour_hours',
+        'total_cost',
+        'findings',
+      ],
+      BusinessView.downtime => [
+        'reason',
+        'minutes',
+        'work_order',
+        'reported_by_name',
+        'notes',
+      ],
       _ => <String>[],
     };
     final summary = switch (view) {
@@ -521,6 +660,17 @@ class _BusinessPageState extends State<BusinessPage> {
         1 => 'Expires tomorrow',
         final days => '$days days left',
       },
+      BusinessView.tillSales => money(row, 'net_sales'),
+      BusinessView.reorder =>
+        '${row.label("line_count")} items · ${money(row, "estimated_value")}',
+      BusinessView.inspections =>
+        '${row.label("type")} · ${row.label("status")}',
+      BusinessView.nonconformances =>
+        '${row.label("severity")} · ${row.label("title")}',
+      BusinessView.maintenance =>
+        '${row.label("machine")} · ${row.label("status").replaceAll("_", " ")}',
+      BusinessView.downtime =>
+        '${row.label("machine")} · ${row.label("status")} · ${clockText(row.label("started_at"))}',
       BusinessView.sessions =>
         '${row.label("status")} · ${money(row, "total_amount")}',
       BusinessView.pickups =>
@@ -557,13 +707,20 @@ class _BusinessPageState extends State<BusinessPage> {
             'quoted_total',
             'paid_total',
             'balance_due',
+            'sales_amount',
+            'returns_amount',
+            'discount_total',
+            'tax_amount',
+            'cost_amount',
+            'margin_amount',
+            'total_cost',
           ].contains(key)) {
         return money(row, key);
       }
       return row.label(key);
     }
 
-    return AtlasCard(
+    return DexCard(
       child: ExpansionTile(
         key: ValueKey((
           view,
@@ -578,6 +735,44 @@ class _BusinessPageState extends State<BusinessPage> {
           if (view.collection == 'sections')
             for (final account in row.rows('rows'))
               pair(account.label('name'), money(account, 'amount')),
+          if (view == BusinessView.reorder)
+            for (final line in row.rows('lines')) ...[
+              pair(
+                line.label('name'),
+                'Order ${line.label("suggested_purchase_quantity")} ${line.label("purchase_unit", "")}',
+              ),
+              pair(
+                '${line.label("available")} available, reorder at ${line.label("reorder_point")}',
+                money(line, 'estimated_value'),
+              ),
+            ],
+          if (view.detailPath != null && row['id'] is String)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => view == BusinessView.sessions
+                          ? TillSessionPage(
+                              widget.api,
+                              widget.access.user,
+                              row['id'],
+                            )
+                          : DetailPage(
+                              widget.api,
+                              widget.access.user,
+                              view,
+                              row['id'],
+                            ),
+                    ),
+                  );
+                  if (mounted && view == BusinessView.sessions) reload();
+                },
+                child: const Text('Open details'),
+              ),
+            ),
         ],
       ),
     );

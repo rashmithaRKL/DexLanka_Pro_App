@@ -1,4 +1,4 @@
-import 'package:atlas_erp/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,7 +104,7 @@ class ApprovalsApi extends TestApi {
 
 Future<void> open(WidgetTester tester, ApprovalsApi api) async {
   await signIn(tester, api);
-  await tester.ensureVisible(find.text('Payments, write-offs and staff'));
+  await tester.ensureVisible(find.text('Approvals'));
   await tester.pumpAndSettle();
 }
 
@@ -117,7 +117,7 @@ void main() {
     final api = ApprovalsApi();
     await open(tester, api);
     expect(find.text('2 waiting for a decision'), findsOneWidget);
-    await tap(tester, 'Payments, write-offs and staff');
+    await tap(tester, 'Approvals');
     expect(find.text('LKR 87,910.00'), findsOneWidget);
     await tester.tap(find.text('Approve').first);
     await tester.pumpAndSettle();
@@ -136,7 +136,7 @@ void main() {
   ) async {
     final api = ApprovalsApi()..failure = const ErpError('Timed out');
     await open(tester, api);
-    await tap(tester, 'Payments, write-offs and staff');
+    await tap(tester, 'Approvals');
     Future<void> reject() async {
       await tester.scrollUntilVisible(
         find.text('Reject'),
@@ -171,7 +171,7 @@ void main() {
       ..broken = ApprovalKind.customerWriteOff;
     await open(tester, api);
     expect(find.textContaining('could not be loaded'), findsOneWidget);
-    await tap(tester, 'Payments, write-offs and staff');
+    await tap(tester, 'Approvals');
     expect(find.textContaining('different authorized person'), findsOneWidget);
     expect(find.text('List unavailable'), findsOneWidget);
   });

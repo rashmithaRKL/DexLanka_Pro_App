@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
@@ -64,7 +64,7 @@ class TransferList extends StatelessWidget {
             for (final row in rows)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: AtlasCard(
+                child: DexCard(
                   child: ListTile(
                     title: Text(row.label('number')),
                     subtitle: Text(routeLabel(row, branch)),
@@ -242,7 +242,7 @@ class _NewTransferState extends State<NewTransfer> {
                 padding: const EdgeInsets.all(18),
                 children: [
                   if (lot != null)
-                    AtlasCard(
+                    DexCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +544,7 @@ class _TransferDetailState extends State<TransferDetail> {
                   for (final line in row.rows('lines'))
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: AtlasCard(
+                      child: DexCard(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
@@ -284,7 +284,7 @@ class _StockEntryState extends State<StockEntry> {
               final String id = row['id'];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: AtlasCard(
+                child: DexCard(
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

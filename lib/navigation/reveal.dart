@@ -2,7 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Where a widget is on screen. Used as the starting point of a reveal.
 Rect? globalRectOf(BuildContext context) {
@@ -54,7 +54,7 @@ class _ScreenClipper extends CustomClipper<RRect> {
 }
 
 /// Bottom sheet that grows out of [origin], or slides up when there is none.
-Future<T?> showAtlasSheet<T>(BuildContext context,
+Future<T?> showAppSheet<T>(BuildContext context,
         {required WidgetBuilder builder, Rect? origin, double? heightFactor}) =>
     Navigator.of(context, rootNavigator: true).push(_SheetRoute<T>(builder, origin, heightFactor));
 

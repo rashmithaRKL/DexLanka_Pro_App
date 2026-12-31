@@ -5,11 +5,11 @@ import '../data/models.dart';
 import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 
 /// Pick the company, then optionally a branch, that the dashboard shows.
-void showScopeSheet(BuildContext context) => showAtlasSheet<void>(context, builder: (_) => const _ScopeSheet());
+void showScopeSheet(BuildContext context) => showAppSheet<void>(context, builder: (_) => const _ScopeSheet());
 
 class _ScopeSheet extends StatelessWidget {
   const _ScopeSheet();

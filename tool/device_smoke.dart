@@ -3,20 +3,24 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:atlas_erp/erp/core/api.dart';
-import 'package:atlas_erp/erp/core/device.dart';
-import 'package:atlas_erp/theme/atlas_theme.dart';
-import 'package:atlas_erp/erp/features/approvals/approvals.dart';
-import 'package:atlas_erp/erp/features/home/workspace.dart';
-import 'package:atlas_erp/erp/features/reports/business.dart';
-import 'package:atlas_erp/erp/features/sales/receipt.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/core/device.dart';
+import 'package:dexlanka_pro/theme/app_theme.dart';
+import 'package:dexlanka_pro/erp/features/approvals/approvals.dart';
+import 'package:dexlanka_pro/erp/features/home/attention.dart';
+import 'package:dexlanka_pro/erp/features/home/workspace.dart';
+import 'package:dexlanka_pro/erp/features/reports/business.dart';
+import 'package:dexlanka_pro/erp/features/reports/detail.dart';
+import 'package:dexlanka_pro/erp/features/sales/receipt.dart';
+import 'package:dexlanka_pro/erp/features/sales/till_session.dart';
+import 'package:dexlanka_pro/erp/features/staff/my_time.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kDebugMode) throw StateError('Only for a local simulator.');
   runApp(
     MaterialApp(
-      theme: buildAtlasTheme(AtlasColors.light),
+      theme: buildAppTheme(DexColors.light),
       home: const DeviceCheck(),
     ),
   );
@@ -33,15 +37,18 @@ class _DeviceCheckState extends State<DeviceCheck> {
   late final result = verify();
   String step = 'Local test server';
 
-  // Build with --dart-define=ATLAS_QA_FILE=<path on this Mac>. The file holds
-  // "account:page", where page is approvals, receipt or a BusinessView name.
-  static const qaFile = String.fromEnvironment('ATLAS_QA_FILE');
+  // Build with --dart-define=DEXLANKA_QA_FILE=<path on this Mac>. The file holds
+  // "account:page", where page is approvals, receipt, mytime, attention, a
+  // BusinessView name, or detail-<BusinessView name>.
+  static const qaFile = String.fromEnvironment('DEXLANKA_QA_FILE');
   late final choice = qaFile.isEmpty
       ? const ['admin']
       : File(qaFile).readAsStringSync().trim().split(':');
   late final account = choice.first;
   late final page = choice.length > 1 ? choice[1] : null;
   String? receipt;
+  BusinessView? detail;
+  var found = <Notice>[];
 
   Widget screen(Json me) => switch (page) {
     null => Workspace(
@@ -52,6 +59,12 @@ class _DeviceCheckState extends State<DeviceCheck> {
     ),
     'approvals' => ApprovalsPage(api, Access(me)),
     'receipt' => ReceiptPage(api, me, receipt!),
+    'mytime' => MyTimePage(api),
+    'attention' => AttentionPage(api, Access(me), found),
+    final name when name.startsWith('detail-') =>
+      detail == BusinessView.sessions
+          ? TillSessionPage(api, me, receipt!)
+          : DetailPage(api, me, detail!, receipt!),
     final name => BusinessPage(
       api,
       Access(me),
@@ -93,6 +106,11 @@ class _DeviceCheckState extends State<DeviceCheck> {
     await store.remove(job);
     if ((await store.list()).any((j) => j['key'] == key)) {
       throw StateError(step);
+    }
+    if (page == 'attention') found = notices(await api.state());
+    if (page?.startsWith('detail-') ?? false) {
+      detail = BusinessView.values.byName(page!.substring(7));
+      receipt = (await api.browse(detail!)).rows('items').first['id'];
     }
     if (page == 'receipt') {
       receipt = (await api.receipts()).rows('items').first['id'];

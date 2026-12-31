@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 /// Semantic tone shared by badges, toasts, alerts and bars.
 enum Tone { ok, warn, danger, accent, ai, neutral }
 
-/// Atlas color tokens. Read them with `context.colors`.
+/// DexLanka Pro color tokens. Read them with `context.colors`.
 @immutable
-class AtlasColors extends ThemeExtension<AtlasColors> {
-  const AtlasColors({
+class DexColors extends ThemeExtension<DexColors> {
+  const DexColors({
     required this.isDark,
     required this.bg,
     required this.surface,
@@ -49,7 +49,7 @@ class AtlasColors extends ThemeExtension<AtlasColors> {
   final Color ai, aiInk, aiTint;
   final Color hero, ink, onInk, scrim, glass;
 
-  static const light = AtlasColors(
+  static const light = DexColors(
     isDark: false,
     bg: Color(0xFFF5F7FB),
     surface: Color(0xFFFFFFFF),
@@ -82,7 +82,7 @@ class AtlasColors extends ThemeExtension<AtlasColors> {
     glass: Color(0xE0FFFFFF),
   );
 
-  static const dark = AtlasColors(
+  static const dark = DexColors(
     isDark: true,
     bg: Color(0xFF0A1222),
     surface: Color(0xFF101B32),
@@ -160,14 +160,14 @@ class AtlasColors extends ThemeExtension<AtlasColors> {
       : const [BoxShadow(color: Color(0x59101B32), blurRadius: 28, spreadRadius: -10, offset: Offset(0, 12))];
 
   @override
-  AtlasColors copyWith() => this;
+  DexColors copyWith() => this;
 
   @override
-  AtlasColors lerp(covariant AtlasColors? other, double t) => other == null || t < 0.5 ? this : other;
+  DexColors lerp(covariant DexColors? other, double t) => other == null || t < 0.5 ? this : other;
 }
 
-extension AtlasColorsContext on BuildContext {
-  AtlasColors get colors => Theme.of(this).extension<AtlasColors>()!;
+extension DexColorsContext on BuildContext {
+  DexColors get colors => Theme.of(this).extension<DexColors>()!;
 
   /// The design has two navigation styles: iOS and Android (Material 3).
   bool get isIos {
@@ -176,7 +176,7 @@ extension AtlasColorsContext on BuildContext {
   }
 }
 
-ThemeData buildAtlasTheme(AtlasColors c) {
+ThemeData buildAppTheme(DexColors c) {
   final brightness = c.isDark ? Brightness.dark : Brightness.light;
   return ThemeData(
     useMaterial3: true,

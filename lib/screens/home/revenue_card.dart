@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/demo_data.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 import '../../widgets/charts.dart';

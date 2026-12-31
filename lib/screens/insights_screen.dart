@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import 'shell.dart';
@@ -49,7 +49,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       gap: 16,
       children: [
         const TabTitle('Insights', 'Branch comparison · Nov 1 – 15 · USD'),
-        AtlasCard(
+        DexCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,7 +108,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
         ),
         const SectionHeader('Reports'),
-        AtlasCard(
+        DexCard(
           child: DividedColumn(
             children: [
               for (final (title, detail, icon) in _reports)

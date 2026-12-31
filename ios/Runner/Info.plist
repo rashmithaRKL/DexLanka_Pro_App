@@ -5,13 +5,13 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Scan product barcodes to look up items and receive stock.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock your saved Atlas ERP session on this device.</string>
+	<string>Unlock your saved DexLanka Pro session on this device.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Atlas ERP</string>
+	<string>DexLanka Pro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,7 +19,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>atlas_erp</string>
+	<string>dexlanka_pro</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

@@ -1,5 +1,5 @@
-import 'package:atlas_erp/erp/core/api.dart';
-import 'package:atlas_erp/erp/features/session/connected_app.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/features/session/connected_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,6 +179,7 @@ void main() {
       await tap(tester, 'Verify');
       expect(find.text('LKR 350.00'), findsOneWidget);
       await tester.ensureVisible(find.text('Rice'));
+      await tester.pumpAndSettle();
       await tap(tester, 'Rice');
       expect(api.query, 'S1');
       await tap(tester, 'Load more');

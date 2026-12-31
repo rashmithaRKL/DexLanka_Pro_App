@@ -4,7 +4,10 @@ import 'package:local_auth/local_auth.dart';
 import 'api.dart';
 
 const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(resetOnError: false, storageNamespace: 'atlas_work'),
+  aOptions: AndroidOptions(
+    resetOnError: false,
+    storageNamespace: 'dexlanka_work',
+  ),
   iOptions: IOSOptions(
     accessibility: KeychainAccessibility.unlocked_this_device,
   ),
@@ -15,15 +18,15 @@ class DeviceUnlock {
   final ErpApi api;
   static const _protected = FlutterSecureStorage(
     aOptions: AndroidOptions.biometric(
-      storageNamespace: 'atlas_session',
+      storageNamespace: 'dexlanka_session',
       resetOnError: false,
       enforceBiometrics: true,
       requireBiometricsPerOperation: true,
       biometricType: AndroidBiometricType.strongBiometricOnly,
-      biometricPromptTitle: 'Unlock Atlas ERP',
+      biometricPromptTitle: 'Unlock DexLanka Pro',
     ),
     iOptions: IOSOptions(
-      accountName: 'atlas_session',
+      accountName: 'dexlanka_session',
       accessibility: KeychainAccessibility.passcode,
       accessControlFlags: [AccessControlFlag.biometryCurrentSet],
     ),
@@ -86,7 +89,7 @@ class WorkStore {
       ]),
     ),
   );
-  String get prefix => 'atlas.v1.$scope.';
+  String get prefix => 'dexlanka.v1.$scope.';
   Future<List<Json>> list() async {
     try {
       final all = await storage.readAll();

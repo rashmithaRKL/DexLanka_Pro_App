@@ -9,13 +9,13 @@ import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../state/transfer.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
 
 /// Assistant sheet. The answers are scripted demo data, matched by keyword.
-void showAskAtlas(BuildContext context, {AiTopic? topic, Rect? origin}) =>
-    showAtlasSheet<void>(context, origin: origin, heightFactor: 0.88, builder: (_) => _AskAtlasSheet(topic: topic));
+void showAsk(BuildContext context, {AiTopic? topic, Rect? origin}) =>
+    showAppSheet<void>(context, origin: origin, heightFactor: 0.88, builder: (_) => _AskSheet(topic: topic));
 
 /// Finds the scripted answer for a typed question.
 AiTopic? topicForQuestion(String question) {
@@ -27,16 +27,16 @@ AiTopic? topicForQuestion(String question) {
   return null;
 }
 
-class _AskAtlasSheet extends StatefulWidget {
-  const _AskAtlasSheet({this.topic});
+class _AskSheet extends StatefulWidget {
+  const _AskSheet({this.topic});
 
   final AiTopic? topic;
 
   @override
-  State<_AskAtlasSheet> createState() => _AskAtlasSheetState();
+  State<_AskSheet> createState() => _AskSheetState();
 }
 
-class _AskAtlasSheetState extends State<_AskAtlasSheet> {
+class _AskSheetState extends State<_AskSheet> {
   static const _stageCount = 4;
 
   final _input = TextEditingController();
@@ -124,8 +124,8 @@ class _AskAtlasSheetState extends State<_AskAtlasSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Txt('Ask Atlas', size: 16, weight: semi),
-                    Txt('${company.isGroup ? 'Atlas Holdings · all companies' : company.label} · Owner',
+                    const Txt('Ask DexLanka', size: 16, weight: semi),
+                    Txt('${company.isGroup ? 'DexLanka Pro Holdings · all companies' : company.label} · Owner',
                         size: 11.5, color: c.text2, maxLines: 1),
                   ],
                 ),

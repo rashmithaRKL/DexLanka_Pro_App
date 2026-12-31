@@ -1,7 +1,7 @@
 // Only run against a disposable Java demo with sample accounts enabled.
 import 'dart:convert';
 import 'dart:io';
-import 'package:atlas_erp/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
 
 void check(bool ok, String operation) {
   if (!ok) throw StateError(operation);
@@ -44,6 +44,13 @@ Future<void> main(List<String> args) async {
         }
       }
       stdout.writeln('Verified ${views.length} reports and directories');
+      await detailChecks(api, views);
+      if (args.contains('--review-demo') && account['role'] == 'admin') {
+        await reviewDemo(api);
+      }
+      if (args.contains('--staff-demo') && Access(me).myTime) {
+        await staffDemo(api);
+      }
       final lots = await api.lots();
       final orders = Access(me).orders
           ? await api.orders(status: 'SUBMITTED')
@@ -133,6 +140,8 @@ Future<void> approvalsDemo(ErpApi api, Json me) async {
     final approve = const [
       ApprovalKind.payment,
       ApprovalKind.customerWriteOff,
+      ApprovalKind.adjustment,
+      ApprovalKind.production,
       ApprovalKind.leave,
     ].contains(kind);
     final key = commandKey();
@@ -298,4 +307,98 @@ Future<void> stockDemo(ErpApi api, Json me, String role) async {
     );
     stdout.writeln('Branch dispatch and receipt passed');
   }
+}
+
+/// Opens one record of each kind and repeats the dated reports for the past week.
+Future<void> detailChecks(ErpApi api, Iterable<BusinessView> views) async {
+  final today = colomboNow();
+  final from = today.subtract(const Duration(days: 6));
+  String day(DateTime at) => at.toIso8601String().split('T').first;
+  for (final view in views) {
+    if (view.period != Period.none) {
+      final page = await api.browse(view, from: day(from), to: day(today));
+      page.rows(view.collection);
+      if (view.period == Period.range && page['from'] != null) {
+        check(page['from'] == day(from), 'Dates ${view.name}');
+      }
+    }
+    if (view.detailPath != null) {
+      final row = (await api.browse(view)).rows('items').firstOrNull;
+      if (row == null) continue;
+      final data = await api.detail(view, row['id']);
+      final header = switch (view) {
+        BusinessView.sessions => 'session',
+        BusinessView.products => 'item',
+        BusinessView.sales || BusinessView.production => 'order',
+        _ => 'partner',
+      };
+      check(data.object(header)['id'] == row['id'], 'Detail ${view.name}');
+    }
+  }
+  stdout.writeln('Dated reports and record details passed');
+}
+
+DateTime colomboNow() =>
+    DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+
+/// Clocks the sample account in and out, then requests and cancels leave.
+Future<void> staffDemo(ErpApi api) async {
+  final me = await api.myWork();
+  check(me['open_entry'] == null, 'Fresh demo required: clock');
+  final inKey = commandKey();
+  final started = await api.clockIn(inKey);
+  check((await api.clockIn(inKey))['id'] == started['id'], 'Clock-in replay');
+  final entry = (await api.myWork()).object('open_entry');
+  check(
+    entry['id'] == started['id'] && entry['clock_in'] is String,
+    'Open entry',
+  );
+  await api.clockOut(entry['id'], 0, commandKey());
+  check((await api.myWork())['open_entry'] == null, 'Clocked out');
+  final employee = me.object('employee');
+  final balance = employee.rows('balances').first;
+  final year = colomboNow().year + 1;
+  final leave = await api.requestLeave({
+    'leaveTypeId': balance['leave_type_id'],
+    'startDate': '$year-03-01',
+    'endDate': '$year-03-05',
+    'startHalf': false,
+    'endHalf': false,
+    'reason': 'Mobile check',
+  }, commandKey());
+  final request = (await api.myWork())
+      .rows('requests')
+      .firstWhere((row) => row['id'] == leave['id']);
+  check(request['status'] == 'PENDING', 'Leave waiting');
+  await api.cancelLeave(leave['id'], commandKey());
+  final now = colomboNow();
+  final monday = now.subtract(Duration(days: now.weekday - 1));
+  final sheet = await api.timesheet(
+    employee['id'],
+    monday.toIso8601String().split('T').first,
+  );
+  check(sheet.rows('days').length == 7, 'Timesheet');
+  stdout.writeln('Clock, timesheet and leave passed');
+}
+
+/// Needs a sample shift that was closed with a cash difference.
+Future<void> reviewDemo(ErpApi api) async {
+  final waiting = (await api.browse(
+    BusinessView.sessions,
+  )).rows('items').firstWhere((row) => row['status'] == 'REVIEW');
+  final report = await api.detail(BusinessView.sessions, waiting['id']);
+  check(report['can_review'] == true, 'May review');
+  final key = commandKey();
+  final body = {'note': 'Counted again on the phone', 'recountedCash': '10.50'};
+  await api.reviewSession(waiting['id'], body, key);
+  await api.reviewSession(waiting['id'], body, key);
+  final session = (await api.detail(
+    BusinessView.sessions,
+    waiting['id'],
+  )).object('session');
+  check(
+    session['status'] == 'CLOSED' && session.number('counted_cash') == 10.5,
+    'Reviewed',
+  );
+  stdout.writeln('Till review and replay passed');
 }

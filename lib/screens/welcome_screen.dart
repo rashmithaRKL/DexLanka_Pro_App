@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import '../navigation/app_navigator.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 import '../widgets/charts.dart';
 import '../widgets/effects.dart';
@@ -202,8 +202,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               width: size,
               height: size,
               child: Hero(
-                tag: 'atlas-logo',
-                flightShuttleBuilder: (_, __, ___, ____, _____) => const FittedBox(child: AtlasLogo(size: 40)),
+                tag: 'dexlanka-logo',
+                flightShuttleBuilder: (_, __, ___, ____, _____) => const FittedBox(child: DexLogo(size: 40)),
                 child: AnimatedContainer(
                   duration: duration,
                   curve: Curves.easeOutCubic,
@@ -221,7 +221,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                   child: _Sheen(
                     radius: radius,
-                    child: Center(child: Txt('A', size: font, weight: bold, tracking: -0.04, color: Colors.white)),
+                    child: Center(child: Txt('D', size: font, weight: bold, tracking: -0.04, color: Colors.white)),
                   ),
                 ),
               ),
@@ -302,8 +302,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 }
 
 /// Square "A" mark. Shares its tag with the dashboard logo.
-class AtlasLogo extends StatelessWidget {
-  const AtlasLogo({super.key, this.size = 40});
+class DexLogo extends StatelessWidget {
+  const DexLogo({super.key, this.size = 40});
 
   final double size;
 
@@ -314,7 +314,7 @@ class AtlasLogo extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: context.colors.hero, borderRadius: BorderRadius.circular(size * 0.3)),
-          child: Txt('A', size: size * 0.4, weight: bold, color: Colors.white),
+          child: Txt('D', size: size * 0.4, weight: bold, color: Colors.white),
         ),
       );
 }
@@ -915,7 +915,7 @@ class _BiometricCard extends StatelessWidget {
             const SizedBox(height: 12),
             Txt(isDone ? 'Welcome back, Daniel' : 'Looking for Daniel…', size: 17, weight: semi),
             const SizedBox(height: 6),
-            Txt('Atlas Holdings · Owner · ${isIos ? 'Face ID' : 'Fingerprint'}', size: 13, color: _muted),
+            Txt('DexLanka Pro Holdings · Owner · ${isIos ? 'Face ID' : 'Fingerprint'}', size: 13, color: _muted),
           ],
         ),
       ),

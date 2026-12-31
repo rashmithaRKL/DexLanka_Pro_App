@@ -5,7 +5,7 @@ import '../../navigation/app_navigator.dart';
 import '../../state/app_state.dart';
 import '../../state/receiving.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 import '../../widgets/effects.dart';
@@ -29,7 +29,7 @@ class ReceiveScreen extends StatelessWidget {
       backLabel: backLabel,
       bottomBar: !isVerifying
           ? null
-          : AtlasButton(
+          : DexButton(
               '${receiving.isOffline ? 'Save on this device' : 'Post receipt'} · ${receiving.verifiedCount}/${receiving.lines.length}',
               height: 52,
               kind: receiving.allVerified ? ButtonKind.primary : ButtonKind.disabled,
@@ -160,14 +160,14 @@ class _Receipt extends StatelessWidget {
                 children: [
                   const StatusPill('Pending sync · stock not updated yet', icon: AppIcons.schedule, tone: Tone.warn),
                   const SizedBox(height: 10),
-                  AtlasButton('Reconnect and sync',
+                  DexButton('Reconnect and sync',
                       icon: AppIcons.syncArrows, height: 44, expand: false, onTap: app.syncReceipt),
                 ],
               ),
           },
         ),
         const SizedBox(height: 12),
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
@@ -199,7 +199,7 @@ class _Receipt extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: Txt.eyebrow('Journal · Atlas Wholesale', size: 10.5, color: c.text2)),
+                  Expanded(child: Txt.eyebrow('Journal · DexLanka Pro Wholesale', size: 10.5, color: c.text2)),
                   StatusBadge(isSynced ? 'Posted' : 'Posts after sync', tone: isSynced ? Tone.ok : Tone.warn),
                 ],
               ),
@@ -211,7 +211,7 @@ class _Receipt extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        AtlasButton(
+        DexButton(
           'Start put-away · ${receiving.lines.length} lines',
           icon: AppIcons.shelves,
           height: 52,
@@ -247,7 +247,7 @@ class _PutAway extends StatelessWidget {
               size: 12.5, color: c.text2),
         ),
         const SizedBox(height: 12),
-        AtlasCard(
+        DexCard(
           child: DividedColumn(
             children: [
               for (final line in receiving.lines)
@@ -279,7 +279,7 @@ class _PutAway extends StatelessWidget {
                           ],
                         )
                       else
-                        AtlasButton(
+                        DexButton(
                           'Scan bin',
                           icon: AppIcons.qrCodeScanner,
                           height: 40,
@@ -296,7 +296,7 @@ class _PutAway extends StatelessWidget {
         if (receiving.allStored) ...[
           const SizedBox(height: 12),
           Appear(
-            child: AtlasButton(
+            child: DexButton(
               receiving.sync == SyncStatus.local ? 'Sync and finish · back to Dallas DC' : 'Finish · back to Dallas DC',
               icon: AppIcons.doneAll,
               height: 52,

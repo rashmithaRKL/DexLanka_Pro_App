@@ -6,11 +6,11 @@ import '../data/models.dart';
 import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 
 void showApprovalSheet(BuildContext context, Approval approval, {bool startWithReject = false, Rect? origin}) =>
-    showAtlasSheet<void>(
+    showAppSheet<void>(
       context,
       origin: origin,
       builder: (_) => _ApprovalSheet(approval, startWithReject: startWithReject),
@@ -138,7 +138,7 @@ class _ApprovalSheetState extends State<_ApprovalSheet> {
         const SizedBox(height: 14),
         const IconLine(AppIcons.historyEdu, 'Logged to the audit trail with your name, time and device.'),
         const SizedBox(height: 12),
-        AtlasButton(
+        DexButton(
           '${_isReject ? 'Reject' : 'Approve'} ${approval.id}',
           height: 52,
           isBusy: _isBusy,

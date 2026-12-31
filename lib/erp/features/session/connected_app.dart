@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../home/workspace.dart';
@@ -112,11 +112,11 @@ class _ConnectedAppState extends State<ConnectedApp> {
   Widget build(BuildContext context) => MaterialApp(
     // Discard the entire route stack, including order details, on a session change.
     key: ObjectKey(changing ? null : user ?? api),
-    title: 'Atlas ERP',
+    title: 'DexLanka Pro',
     debugShowCheckedModeBanner: false,
-    theme: buildAtlasTheme(AtlasColors.light),
+    theme: buildAppTheme(DexColors.light),
     themeMode: appearance,
-    darkTheme: buildAtlasTheme(AtlasColors.dark),
+    darkTheme: buildAppTheme(DexColors.dark),
     home: changing
         ? const Scaffold(body: Center(child: CircularProgressIndicator()))
         : user == null
@@ -264,28 +264,34 @@ class _SignInState extends State<_SignIn> {
                             height: 52,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AtlasColors.light.accent,
+                              color: DexColors.light.accent,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: const Txt(
-                              'A',
+                              'D',
                               size: 26,
                               weight: bold,
                               color: Colors.white,
                             ),
                           ),
                           const SizedBox(width: 14),
-                          const Txt(
-                            'Atlas ERP',
-                            size: 25,
-                            weight: semi,
-                            color: Colors.white,
-                            tracking: -0.035,
+                          const Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Txt(
+                                'DexLanka Pro',
+                                size: 25,
+                                weight: semi,
+                                color: Colors.white,
+                                tracking: -0.035,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 36),
-                      AtlasCard(
+                      DexCard(
                         padding: const EdgeInsets.all(22),
                         radius: 24,
                         child: AutofillGroup(

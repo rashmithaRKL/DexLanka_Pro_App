@@ -1,11 +1,11 @@
-import 'package:atlas_erp/erp/core/api.dart';
-import 'package:atlas_erp/erp/features/assistant/assistant.dart';
-import 'package:atlas_erp/erp/core/components.dart';
-import 'package:atlas_erp/erp/core/device.dart';
-import 'package:atlas_erp/erp/features/stock/entry.dart';
-import 'package:atlas_erp/erp/features/stock/stock_work.dart';
-import 'package:atlas_erp/erp/features/stock/transfers.dart';
-import 'package:atlas_erp/theme/atlas_theme.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/features/assistant/assistant.dart';
+import 'package:dexlanka_pro/erp/core/components.dart';
+import 'package:dexlanka_pro/erp/core/device.dart';
+import 'package:dexlanka_pro/erp/features/stock/entry.dart';
+import 'package:dexlanka_pro/erp/features/stock/stock_work.dart';
+import 'package:dexlanka_pro/erp/features/stock/transfers.dart';
+import 'package:dexlanka_pro/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,7 +143,7 @@ Future<void> page(WidgetTester t, Widget child) async {
   addTearDown(t.view.resetDevicePixelRatio);
   await t.pumpWidget(
     MaterialApp(
-      theme: buildAtlasTheme(AtlasColors.light),
+      theme: buildAppTheme(DexColors.light),
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(

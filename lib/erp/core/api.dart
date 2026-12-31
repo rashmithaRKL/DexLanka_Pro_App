@@ -289,9 +289,13 @@ class ErpApi {
     BusinessView view, {
     String search = '',
     String? cursor,
+    String? from,
+    String? to,
   }) => _send(
     view.path,
     query: {
+      if (view.period == Period.range) ...{'from': ?from, 'to': ?to},
+      if (view.period == Period.asOf) 'asOf': ?to,
       if (view == BusinessView.suppliers) 'type': 'SUPPLIER',
       if (view == BusinessView.customers) 'type': 'CUSTOMER',
       if (view.paged) ...{
@@ -304,6 +308,45 @@ class ErpApi {
               cursor,
       },
     },
+  );
+
+  Future<Json> detail(BusinessView view, String id) =>
+      _send('${view.detailPath!}/${Uri.encodeComponent(id)}');
+
+  /// Accepts a till count outside the allowed difference, optionally recounted.
+  Future<void> reviewSession(String id, Json body, String key) async {
+    final result = await _post(
+      'pos/sessions/${Uri.encodeComponent(id)}/review',
+      body,
+      key: key,
+    );
+    if (result['status'] != 'CLOSED') throw invalidReply;
+  }
+
+  Future<Json> myWork() => _send('workforce/me');
+  Future<Json> timesheet(String employeeId, String week) => _send(
+    'workforce/timesheets/${Uri.encodeComponent(employeeId)}',
+    query: {'week': week},
+  );
+  Future<Json> leaveTypes() => _send('workforce/leave/types');
+  Future<Json> clockIn(String key) =>
+      _post('workforce/attendance/clock-in', {}, key: key);
+  Future<Json> clockOut(String id, int breakMinutes, String key) => _post(
+    'workforce/attendance/${Uri.encodeComponent(id)}/clock-out',
+    {'breakMinutes': breakMinutes},
+    key: key,
+  );
+  Future<Json> submitTimesheet(String employeeId, String week, String key) =>
+      _post('workforce/timesheets/submit', {
+        'employeeId': employeeId,
+        'weekStart': week,
+      }, key: key);
+  Future<Json> requestLeave(Json body, String key) =>
+      _post('workforce/leave/requests', body, key: key);
+  Future<Json> cancelLeave(String id, String key) => _post(
+    'workforce/leave/requests/${Uri.encodeComponent(id)}/cancel',
+    {},
+    key: key,
   );
 
   Future<Json> state() => _send('state', query: {'days': '7'});
@@ -418,7 +461,7 @@ class ErpApi {
     required String key,
   }) async {
     final result = await _post(
-      '${kind.command}/${Uri.encodeComponent(id)}/${approve ? "approve" : kind.decline.toLowerCase()}',
+      '${kind.command}/${Uri.encodeComponent(id)}/${approve ? kind.approval : kind.decline!.toLowerCase()}',
       kind.document == null
           ? {'note': note}
           : approve
@@ -427,7 +470,12 @@ class ErpApi {
       key: key,
     );
     if (result['status'] is! String ||
-        const ['SUBMITTED', 'PENDING'].contains(result['status'])) {
+        const [
+          'SUBMITTED',
+          'PENDING',
+          'APPROVAL_REQUIRED',
+        ].contains(result['status']) ||
+        (approve && result['status'] == 'DRAFT')) {
       throw invalidReply;
     }
   }
@@ -464,6 +512,32 @@ enum ApprovalKind {
     'receivables/write-offs',
     document: 'CUSTOMER_WRITE_OFF',
   ),
+  journal(
+    'Manual journals',
+    'journal',
+    'accounting/journals',
+    document: 'MANUAL_JOURNAL',
+  ),
+  adjustment(
+    'Stock adjustments',
+    'stock adjustment',
+    'inventory/adjustments',
+    document: 'STOCK_ADJUSTMENT',
+    waiting: 'APPROVAL_REQUIRED',
+    decline: null,
+    effect: 'Approving changes the stock and posts its value to the ledger.',
+  ),
+  production(
+    'Manufacturing orders',
+    'manufacturing order',
+    'manufacturing/orders',
+    document: 'MANUFACTURING_ORDER',
+    commandPath: 'manufacturing',
+    approval: 'actions/approve',
+    waiting: 'DRAFT',
+    decline: null,
+    effect: 'Approving lets the factory reserve materials for this order.',
+  ),
   leave(
     'Leave requests',
     'leave',
@@ -489,30 +563,65 @@ enum ApprovalKind {
     this.decline = 'Return',
     this.declined = 'returned',
     this.commandPath,
+    this.approval = 'approve',
+    this.effect = 'Approving posts this to the ledger.',
   });
-  final String title, singular, path, decline, declined;
-  final String? document, waiting, commandPath;
+  final String title, singular, path, declined, approval, effect;
+
+  /// [decline] is null when the ERP has no way to send the document back.
+  final String? document, waiting, commandPath, decline;
   String get command => commandPath ?? path;
 }
 
+/// The dates a report accepts. Without them the ERP uses its own default period.
+enum Period { none, range, asOf }
+
 enum BusinessView {
-  branches('Branch performance', 'branches/performance', 'branches'),
+  tillSales(
+    'Till sales by day',
+    'pos/reports/summary',
+    'days',
+    period: Period.range,
+  ),
+  branches(
+    'Branch performance',
+    'branches/performance',
+    'branches',
+    period: Period.range,
+  ),
   valuation('Inventory valuation', 'inventory/valuation', 'warehouses'),
   profit(
     'Profit and loss',
     'accounting/statements/profit-and-loss',
     'sections',
+    period: Period.range,
   ),
-  balance('Balance sheet', 'accounting/statements/balance-sheet', 'sections'),
-  trial('Trial balance', 'accounting/trial-balance', 'items'),
+  balance(
+    'Balance sheet',
+    'accounting/statements/balance-sheet',
+    'sections',
+    period: Period.asOf,
+  ),
+  trial(
+    'Trial balance',
+    'accounting/trial-balance',
+    'items',
+    period: Period.range,
+  ),
   receivables(
     'Customer balances',
     'receivables/customers',
     'items',
     paged: true,
+    period: Period.asOf,
   ),
-  payables('Supplier balances', 'payables/ageing', 'items'),
-  waste('Waste report', 'waste/report', 'products'),
+  payables(
+    'Supplier balances',
+    'payables/ageing',
+    'items',
+    period: Period.asOf,
+  ),
+  waste('Waste report', 'waste/report', 'products', period: Period.range),
   expiry('Expiring stock', 'waste/expiry', 'items'),
   sessions(
     'Till sessions',
@@ -520,6 +629,7 @@ enum BusinessView {
     'items',
     paged: true,
     searchable: false,
+    detailPath: 'pos/sessions',
   ),
   pickups(
     'Cake and pickup orders',
@@ -528,15 +638,61 @@ enum BusinessView {
     paged: true,
   ),
   warehouses('Warehouses', 'inventory/warehouses', 'items'),
-  products('Products and materials', 'items', 'items', paged: true),
-  customers('Customers', 'partners', 'items', paged: true),
-  suppliers('Suppliers', 'partners', 'items', paged: true),
-  sales('Sales orders', 'sales/orders', 'items', paged: true),
+  products(
+    'Products and materials',
+    'items',
+    'items',
+    paged: true,
+    detailPath: 'items',
+  ),
+  customers(
+    'Customers',
+    'partners',
+    'items',
+    paged: true,
+    detailPath: 'partners',
+  ),
+  suppliers(
+    'Suppliers',
+    'partners',
+    'items',
+    paged: true,
+    detailPath: 'partners',
+  ),
+  sales(
+    'Sales orders',
+    'sales/orders',
+    'items',
+    paged: true,
+    detailPath: 'sales/orders',
+  ),
+  reorder('Reorder suggestions', 'purchases/reorder-suggestions', 'groups'),
+  inspections(
+    'Quality inspections',
+    'quality/inspections',
+    'items',
+    paged: true,
+  ),
+  nonconformances('Quality problems', 'quality/ncrs', 'items', paged: true),
+  maintenance(
+    'Maintenance work',
+    'maintenance/work-orders',
+    'items',
+    paged: true,
+  ),
+  downtime(
+    'Machine downtime',
+    'maintenance/downtime',
+    'items',
+    paged: true,
+    searchable: false,
+  ),
   production(
     'Manufacturing orders',
     'manufacturing/orders',
     'items',
     paged: true,
+    detailPath: 'manufacturing',
   ),
   employees('Employees', 'workforce/employees', 'items', paged: true);
 
@@ -546,7 +702,11 @@ enum BusinessView {
     this.collection, {
     this.paged = false,
     this.searchable = true,
+    this.period = Period.none,
+    this.detailPath,
   });
+  final Period period;
+  final String? detailPath;
   final String title, path, collection;
   final bool paged, searchable;
 }
@@ -592,24 +752,46 @@ class Access {
               'PLANNER',
               'FINANCE',
             ].contains(user['role']),
-      BusinessView.sessions || BusinessView.pickups => reports,
+      BusinessView.sessions ||
+      BusinessView.pickups ||
+      BusinessView.tillSales => reports,
+      BusinessView.reorder => orders,
+      BusinessView.inspections ||
+      BusinessView.nonconformances => includes('QUALITY'),
+      BusinessView.maintenance || BusinessView.downtime =>
+        includes('MAINTENANCE') &&
+            const [
+              'ADMIN',
+              'PLANNER',
+              'MAINTENANCE',
+              'OPERATOR',
+              'VIEWER',
+            ].contains(user['role']),
     };
   }
 
   bool canDecide(ApprovalKind kind) =>
       !scoped &&
-      (kind.document == null
-          ? includes('WORKFORCE') &&
-                const ['ADMIN', 'HR', 'PLANNER'].contains(user['role'])
-          : includes('FINANCE') &&
-                const ['ADMIN', 'FINANCE'].contains(user['role']));
+      switch (kind) {
+        ApprovalKind.leave || ApprovalKind.timesheet =>
+          includes('WORKFORCE') &&
+              const ['ADMIN', 'HR', 'PLANNER'].contains(user['role']),
+        ApprovalKind.adjustment => inventory && stockWriter,
+        ApprovalKind.production =>
+          includes('MANUFACTURING') &&
+              const ['ADMIN', 'PLANNER'].contains(user['role']),
+        _ =>
+          includes('FINANCE') &&
+              const ['ADMIN', 'FINANCE'].contains(user['role']),
+      };
 
   bool mayDecide(ApprovalKind kind, Json row, List<Json> policies) {
     if (!canDecide(kind)) return false;
     if (kind == ApprovalKind.leave) return row['can_decide'] == true;
     if (kind == ApprovalKind.timesheet) return row['can_approve'] == true;
     final company = row['company_id'];
-    if (row['created_by'] == null ||
+    if (row['can_approve'] == false ||
+        row['created_by'] == null ||
         const [
           'created_by',
           'submitted_by',
@@ -647,6 +829,7 @@ class Access {
       !scoped &&
       includes('POS') &&
       const ['ADMIN', 'SALES', 'FINANCE', 'CASHIER'].contains(user['role']);
+  bool get myTime => includes('WORKFORCE');
   bool get reports => receipts && user['role'] != 'CASHIER';
   bool mayApprove(Json order, List<Json> policies) {
     if (!orders ||

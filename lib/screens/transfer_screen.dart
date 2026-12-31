@@ -7,7 +7,7 @@ import '../sheets/location_sheet.dart';
 import '../state/app_state.dart';
 import '../state/transfer.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import '../widgets/page_frame.dart';
@@ -25,16 +25,16 @@ class TransferScreen extends StatelessWidget {
     final isTracking = transfer.stage == TransferStage.tracking;
     return PageFrame(
       title: isTracking ? 'TR-1186' : 'New transfer',
-      subtitle: 'Atlas Wholesale LLC',
+      subtitle: 'DexLanka Pro Wholesale LLC',
       backLabel: backLabel,
       bottomBar: switch (transfer.stage) {
-        TransferStage.form => AtlasButton(
+        TransferStage.form => DexButton(
             'Request transfer',
             height: 52,
             kind: app.canSubmitTransfer ? ButtonKind.primary : ButtonKind.disabled,
             onTap: app.submitTransfer,
           ),
-        TransferStage.tracking when !transfer.isClosed => AtlasButton(
+        TransferStage.tracking when !transfer.isClosed => DexButton(
             '${transfer.nextActionLabel} · simulate warehouse',
             icon: AppIcons.playArrow,
             height: 52,
@@ -59,7 +59,7 @@ class TransferScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: AtlasButton(
+                    child: DexButton(
                       'View stock',
                       kind: ButtonKind.outline,
                       onTap: () =>
@@ -69,7 +69,7 @@ class TransferScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child:
-                        AtlasButton('Done', kind: ButtonKind.ok, onTap: () => context.nav.goToTab(AppTab.operations)),
+                        DexButton('Done', kind: ButtonKind.ok, onTap: () => context.nav.goToTab(AppTab.operations)),
                   ),
                 ],
               ),
@@ -99,7 +99,7 @@ class TransferScreen extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   const TextSpan(
-                    text: 'Drafted by Atlas from the stockout forecast. ',
+                    text: 'Drafted by DexLanka Pro from the stockout forecast. ',
                     children: [
                       TextSpan(text: 'Nothing moves until you submit.', style: TextStyle(fontWeight: semi)),
                     ],
@@ -111,7 +111,7 @@ class TransferScreen extends StatelessWidget {
           ),
         ),
       _Route(transfer),
-      const IconLine(AppIcons.verified, 'Same legal entity · Atlas Wholesale LLC · internal transfer'),
+      const IconLine(AppIcons.verified, 'Same legal entity · DexLanka Pro Wholesale LLC · internal transfer'),
       SectionHeader(
         'Items',
         trailing: LinkText('+ Add item', onTap: () {
@@ -130,7 +130,7 @@ class TransferScreen extends StatelessWidget {
           body: 'Add at least one product to transfer.',
         ),
       for (final item in transfer.items) _ItemCard(item, key: ValueKey(item.product.id)),
-      AtlasCard(
+      DexCard(
         radius: 16,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
@@ -181,7 +181,7 @@ class _Route extends StatelessWidget {
             ),
           ),
         );
-    return AtlasCard(
+    return DexCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Stack(
         alignment: Alignment.centerRight,
@@ -240,7 +240,7 @@ class _ItemCard extends StatelessWidget {
             ? (AppIcons.warning, '${from.label} drops below its reorder point (${level.reorderPoint})', Tone.warn)
             : (AppIcons.checkCircle, '${from.label} keeps ${formatNumber(left)} available', Tone.ok);
     void change(int delta) => app.updateTransfer((_) => item.quantity = math.max(0, item.quantity + delta));
-    return AtlasCard(
+    return DexCard(
       radius: 16,
       outline: error == null ? null : c.danger,
       padding: const EdgeInsets.all(14),
@@ -319,7 +319,7 @@ class _Timeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final steps = transfer.steps;
-    return AtlasCard(
+    return DexCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(
         children: [

@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import 'basics.dart';
 
 /// Frame for pushed pages: title bar, scrolling content and an optional bottom bar.

@@ -5,12 +5,12 @@ import '../../data/models.dart';
 import '../../navigation/app_navigator.dart';
 import '../../navigation/reveal.dart';
 import '../../sheets/approval_sheet.dart';
-import '../../sheets/ask_atlas_sheet.dart';
+import '../../sheets/ask_sheet.dart';
 import '../../sheets/notifications_sheet.dart';
 import '../../sheets/scope_sheet.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 import '../../widgets/charts.dart';
@@ -58,7 +58,7 @@ class _Header extends StatelessWidget {
             onTap: () => showScopeSheet(context),
             child: Row(
               children: [
-                const Hero(tag: 'atlas-logo', child: AtlasLogo()),
+                const Hero(tag: 'dexlanka-logo', child: DexLogo()),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -155,7 +155,7 @@ class _Greeting extends StatelessWidget {
         const SizedBox(height: 3),
         Txt('Monday, Nov 16 · data as of 6:45 AM', size: 13, color: c.text2),
         const SizedBox(height: 12),
-        AtlasCard(
+        DexCard(
           radius: 12,
           child: Row(
             children: [
@@ -230,7 +230,7 @@ class _KpiGrid extends StatelessWidget {
         caption:
             '${company.grossMargin.toStringAsFixed(1)}% margin · ${formatNumber(company.grossMarginChange, decimals: 1)} pts',
         captionTone: Tone.warn,
-        onTap: () => showAskAtlas(context, topic: AiTopic.margin),
+        onTap: () => showAsk(context, topic: AiTopic.margin),
       ),
       _KpiCard(
         label: 'Inventory value',
@@ -301,7 +301,7 @@ class _KpiCard extends StatelessWidget {
     final c = context.colors;
     return Tap(
       onTap: onTap,
-      child: AtlasCard(
+      child: DexCard(
         radius: 16,
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -467,7 +467,7 @@ class _Approvals extends StatelessWidget {
           _ApprovalCard(pending.first),
           if (pending.length > 1) ...[
             const SizedBox(height: 10),
-            AtlasCard(
+            DexCard(
               radius: 16,
               child: DividedColumn(
                 children: [for (final approval in pending.skip(1).take(2)) _ApprovalRow(approval)],
@@ -490,7 +490,7 @@ class _ApprovalCard extends StatelessWidget {
     final c = context.colors;
     void open({required bool approve}) =>
         showApprovalSheet(context, approval, startWithReject: !approve, origin: globalRectOf(context));
-    return AtlasCard(
+    return DexCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -538,10 +538,10 @@ class _ApprovalCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AtlasButton('Reject', height: 46, kind: ButtonKind.outline, onTap: () => open(approve: false)),
+                child: DexButton('Reject', height: 46, kind: ButtonKind.outline, onTap: () => open(approve: false)),
               ),
               const SizedBox(width: 8),
-              Expanded(child: AtlasButton('Approve', height: 46, onTap: () => open(approve: true))),
+              Expanded(child: DexButton('Approve', height: 46, onTap: () => open(approve: true))),
             ],
           ),
         ],
@@ -622,17 +622,17 @@ class _Insights extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          'Atlas insights',
+          'DexLanka Pro insights',
           leading: Icon(AppIcons.autoAwesome, size: 20, fill: 1, color: c.ai),
-          trailing: LinkText('Ask Atlas', color: c.aiInk, onTap: () => showAskAtlas(context)),
+          trailing: LinkText('Ask DexLanka', color: c.aiInk, onTap: () => showAsk(context)),
         ),
         const SizedBox(height: 6),
-        AtlasCard(
+        DexCard(
           child: DividedColumn(
             children: [
               for (final (topic, icon, kind, title, body, action) in _items)
                 Tap(
-                  onTap: () => showAskAtlas(context, topic: topic),
+                  onTap: () => showAsk(context, topic: topic),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
 
-/// Payments, write-offs, leave and timesheets waiting for a second person.
+/// Finance, stock, factory and staff documents waiting for a second person.
 /// Purchase orders keep their own review screen under Orders.
 class ApprovalsPage extends StatelessWidget {
   const ApprovalsPage(this.api, this.access, {super.key});
@@ -122,6 +122,9 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
     ApprovalKind.payment => row.label('supplier'),
     ApprovalKind.supplierWriteOff => row.label('supplier'),
     ApprovalKind.customerWriteOff => row.label('customer'),
+    ApprovalKind.journal ||
+    ApprovalKind.adjustment ||
+    ApprovalKind.production => row.label('number'),
     ApprovalKind.leave || ApprovalKind.timesheet => row.label('name'),
   };
 
@@ -135,6 +138,22 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
       money(row),
       '${row.label("number")}  ·  ${row.label("write_off_date")}',
       row.label('reason'),
+    ],
+    ApprovalKind.journal => [
+      moneyText(widget.access.user, row, 'total_debit'),
+      row.label('narration'),
+      '${row.label("posting_date")}  ·  ${row.label("line_count")} lines  ·  ${row.label("submitted_by_name")}',
+    ],
+    ApprovalKind.adjustment => [
+      '${moneyText(widget.access.user, row, "net_value")} stock value',
+      '${row.label("reason").replaceAll("_", " ")}  ·  ${row.label("line_count")} lines  ·  ${row.label("submitted_by_name")}',
+      if (row.label('notes', '').isNotEmpty) row.label('notes'),
+    ],
+    ApprovalKind.production => [
+      '${row.label("quantity")} ${row.label("uom", "")}  ·  ${row.label("product")}',
+      'Due ${row.label("due_date")}  ·  ${row.label("priority")}  ·  ${row.label("machine")}',
+      if (row['estimated_cost'] != null)
+        'Estimated cost ${moneyText(widget.access.user, row, "estimated_cost")}',
     ],
     ApprovalKind.leave => [
       '${row.label("type_name")}  ·  ${row.label("days")} days',
@@ -204,7 +223,7 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
   Widget card(Json row, List<Json> policies) {
     try {
       final [first, ...rest] = lines(row);
-      return AtlasCard(
+      return DexCard(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,15 +242,17 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
             else
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: posting == null
-                          ? () => decide(row, approve: false)
-                          : null,
-                      child: Text(kind.decline),
+                  if (kind.decline != null) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: posting == null
+                            ? () => decide(row, approve: false)
+                            : null,
+                        child: Text(kind.decline!),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: FilledButton(
                       onPressed: posting == null
@@ -278,7 +299,7 @@ class _DecisionDialogState extends State<_DecisionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final action = widget.approve ? 'Approve' : widget.kind.decline;
+    final action = widget.approve ? 'Approve' : widget.kind.decline!;
     final ready = widget.approve || reason.text.trim().length >= 5;
     return AlertDialog(
       title: Text('$action ${widget.kind.singular}?'),
@@ -289,9 +310,9 @@ class _DecisionDialogState extends State<_DecisionDialog> {
           children: [
             Text(widget.summary),
             if (widget.approve && widget.kind.document != null)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Text('Approving posts this to the ledger.'),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(widget.kind.effect),
               ),
             if (!widget.approve)
               TextField(
@@ -362,10 +383,10 @@ class _ApprovalsCardState extends State<ApprovalsCard> {
   }
 
   @override
-  Widget build(BuildContext context) => AtlasCard(
+  Widget build(BuildContext context) => DexCard(
     child: ListTile(
       leading: const IconTile(Icons.fact_check_outlined, tone: Tone.warn),
-      title: const Txt('Payments, write-offs and staff', weight: semi),
+      title: const Txt('Approvals', weight: semi),
       subtitle: FutureBuilder(
         future: summary,
         builder: (_, snap) => Txt(snap.data ?? 'Checking…'),

@@ -10,7 +10,7 @@ class TransferItem {
   int quantity;
 }
 
-/// Stock transfer TR-1186 between the two Atlas Wholesale warehouses.
+/// Stock transfer TR-1186 between the two DexLanka Pro Wholesale warehouses.
 class Transfer {
   Transfer({
     this.from = Site.houston,
@@ -61,7 +61,7 @@ class Transfer {
         (title: 'Requested', detail: 'Daniel Reyes · just now'),
         (title: 'Approved', detail: 'Auto-approved · owner policy, logged'),
         (title: 'Dispatched', detail: '${from.label} · picked and loaded'),
-        (title: 'In transit', detail: 'Atlas fleet · truck 3 · ETA Nov 18'),
+        (title: 'In transit', detail: 'DexLanka Pro fleet · truck 3 · ETA Nov 18'),
         (title: 'Received', detail: '${to.label} · ${hasEspresso ? espressoReceipt : 'all lines matched'}'),
         (
           title: 'Reconciled',

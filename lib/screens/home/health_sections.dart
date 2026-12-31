@@ -6,7 +6,7 @@ import '../../navigation/app_navigator.dart';
 import '../../state/app_state.dart';
 import '../../state/transfer.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 import '../../widgets/page_frame.dart';
@@ -42,7 +42,7 @@ class SalesMixSection extends StatelessWidget {
       children: [
         SectionHeader(title, trailing: Txt(app.period.label, size: 12, color: c.text2)),
         const SizedBox(height: 10),
-        AtlasCard(
+        DexCard(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +114,7 @@ class InventoryHealthSection extends StatelessWidget {
           trailing: LinkText('All products', onTap: () => nav.goToTab(AppTab.inventory)),
         ),
         const SizedBox(height: 6),
-        AtlasCard(
+        DexCard(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -287,7 +287,7 @@ class _AlertRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          AtlasButton(
+          DexButton(
             alert.canTransfer ? 'Transfer' : 'Reorder',
             height: 36,
             expand: false,
@@ -326,7 +326,7 @@ class _WarehousePerformanceSectionState extends State<WarehousePerformanceSectio
       children: [
         SectionHeader('Warehouse performance', trailing: Txt('Today', size: 12, color: c.text2)),
         const SizedBox(height: 10),
-        AtlasCard(
+        DexCard(
           child: AnimatedSize(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,

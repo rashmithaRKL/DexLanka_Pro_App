@@ -4,11 +4,11 @@ import 'navigation/app_navigator.dart';
 import 'screens/shell.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
-import 'theme/atlas_theme.dart';
+import 'theme/app_theme.dart';
 import 'widgets/toast.dart';
 
-class AtlasApp extends StatefulWidget {
-  const AtlasApp({super.key, this.showWelcome = true, this.themeMode, this.platform});
+class DexLankaApp extends StatefulWidget {
+  const DexLankaApp({super.key, this.showWelcome = true, this.themeMode, this.platform});
 
   /// Skip the welcome and sign-in, for tests and previews.
   final bool showWelcome;
@@ -18,10 +18,10 @@ class AtlasApp extends StatefulWidget {
   final TargetPlatform? platform;
 
   @override
-  State<AtlasApp> createState() => _AtlasAppState();
+  State<DexLankaApp> createState() => _DexLankaAppState();
 }
 
-class _AtlasAppState extends State<AtlasApp> {
+class _DexLankaAppState extends State<DexLankaApp> {
   final _state = AppState();
   late final _navigator = AppNavigator(_state);
 
@@ -45,11 +45,11 @@ class _AtlasAppState extends State<AtlasApp> {
           child: ListenableBuilder(
             listenable: _state,
             builder: (context, _) => MaterialApp(
-              title: 'Atlas ERP',
+              title: 'DexLanka Pro',
               debugShowCheckedModeBanner: false,
               navigatorKey: _navigator.rootKey,
-              theme: buildAtlasTheme(AtlasColors.light).copyWith(platform: widget.platform),
-              darkTheme: buildAtlasTheme(AtlasColors.dark).copyWith(platform: widget.platform),
+              theme: buildAppTheme(DexColors.light).copyWith(platform: widget.platform),
+              darkTheme: buildAppTheme(DexColors.dark).copyWith(platform: widget.platform),
               themeMode: _state.themeMode,
               builder: (context, child) => MediaQuery.withClampedTextScaling(
                 minScaleFactor: 0.9,

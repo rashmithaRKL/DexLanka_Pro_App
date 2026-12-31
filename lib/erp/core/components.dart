@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../../utils/format.dart';
 import '../../widgets/basics.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import 'api.dart';
 
 enum Section {
@@ -23,7 +24,7 @@ class RetryCard extends StatelessWidget {
   final String message;
   final VoidCallback retry;
   @override
-  Widget build(BuildContext context) => AtlasCard(
+  Widget build(BuildContext context) => DexCard(
     padding: const EdgeInsets.all(16),
     child: Column(
       children: [
@@ -139,4 +140,77 @@ class CommandKeys {
   final _keys = <String, String>{};
   String forBody(String action, Map<String, dynamic> body) =>
       _keys.putIfAbsent(jsonEncode([action, body]), commandKey);
+}
+
+/// Money in the workspace currency, or a dash when the ERP hides or omits it.
+String moneyText(Json user, Json row, String field) {
+  final amount = num.tryParse(row.label(field));
+  if (amount == null || !amount.isFinite) return '—';
+  return formatMoney(
+    amount,
+    currency: user.object('tenant').label('currency'),
+    cents: true,
+  );
+}
+
+/// The ERP's business dates and clock times are Asia/Colombo.
+DateTime colomboTime([DateTime? at]) =>
+    (at ?? DateTime.now()).toUtc().add(const Duration(hours: 5, minutes: 30));
+String isoDay(DateTime day) => day.toIso8601String().split('T').first;
+String clockText(String value) {
+  final at = DateTime.tryParse(value);
+  if (at == null) return '—';
+  final local = colomboTime(at).toIso8601String();
+  return '${local.substring(0, 10)} ${local.substring(11, 16)}';
+}
+
+class InfoPair extends StatelessWidget {
+  const InfoPair(this.title, this.value, {super.key, this.strong = false});
+  final String title, value;
+  final bool strong;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Txt(title, color: strong ? null : context.colors.text2),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Txt(
+            value,
+            weight: strong ? bold : semi,
+            size: strong ? 17 : 14,
+            align: TextAlign.end,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class InfoSection extends StatelessWidget {
+  const InfoSection(this.title, this.rows, {super.key});
+  final String title;
+  final List<Widget> rows;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.eyebrow(title, color: context.colors.text2),
+        const SizedBox(height: 10),
+        DexCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: rows,
+          ),
+        ),
+      ],
+    ),
+  );
 }

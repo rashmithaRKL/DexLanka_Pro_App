@@ -181,7 +181,7 @@ class _StockWorkState extends State<StockWork> {
       children: [
         Txt(title, size: 18, weight: semi),
         const SizedBox(height: 8),
-        AtlasCard(child: child),
+        DexCard(child: child),
       ],
     ),
   );

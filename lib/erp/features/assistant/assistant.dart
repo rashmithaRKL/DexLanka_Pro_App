@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/basics.dart';
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
 
@@ -64,7 +64,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ask Atlas')),
+    appBar: AppBar(title: const Text('Ask DexLanka')),
     body: SafeArea(
       child: FutureBuilder<Json>(
         future: settings,
@@ -110,7 +110,7 @@ class _AssistantPageState extends State<AssistantPage> {
                       ),
                     const SizedBox(height: 12),
                     for (final turn in turns) ...[
-                      AtlasCard(
+                      DexCard(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

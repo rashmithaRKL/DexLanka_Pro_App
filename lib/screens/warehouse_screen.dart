@@ -8,7 +8,7 @@ import '../navigation/app_navigator.dart';
 import '../state/app_state.dart';
 import '../state/receiving.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
@@ -119,20 +119,20 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
         ),
         _Section(
           'Dock schedule',
-          AtlasCard(
+          DexCard(
             child: DividedColumn(children: [for (final slot in warehouse.docks) DockRow(slot, showAction: true)]),
           ),
         ),
         _Section(
           'Zone capacity',
-          AtlasCard(
+          DexCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(children: [for (final zone in warehouse.zones) _ZoneRow(zone)]),
           ),
         ),
         _Section(
           'Team on shift',
-          AtlasCard(child: DividedColumn(children: [for (final member in warehouse.team) _TeamRow(member)])),
+          DexCard(child: DividedColumn(children: [for (final member in warehouse.team) _TeamRow(member)])),
         ),
       ],
     );
@@ -259,7 +259,7 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return AtlasCard(
+    return DexCard(
       radius: 16,
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -317,7 +317,7 @@ class DockRow extends StatelessWidget {
                 ),
                 if (showAction && slot.isReceivable && !isReceived) ...[
                   const SizedBox(height: 8),
-                  AtlasButton('Start receiving',
+                  DexButton('Start receiving',
                       icon: AppIcons.moveToInbox, height: 38, expand: false, onTap: context.nav.openReceiving),
                 ],
               ],

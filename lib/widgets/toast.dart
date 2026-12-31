@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import 'basics.dart';
 
 /// Shows [AppState.toast] above every screen and sheet.
@@ -14,7 +14,7 @@ class ToastHost extends StatelessWidget {
     final c = context.colors;
     final media = MediaQuery.of(context);
     // Toasts sit on the ink color, which is the inverse of the page.
-    final inverse = c.isDark ? AtlasColors.light : AtlasColors.dark;
+    final inverse = c.isDark ? DexColors.light : DexColors.dark;
     return Positioned(
       left: 16,
       right: 16,

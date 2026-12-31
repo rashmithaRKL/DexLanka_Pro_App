@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart' show IconData;
 
-import '../theme/atlas_theme.dart' show Tone;
+import '../theme/app_theme.dart' show Tone;
 
-/// Warehouses that belong to Atlas Wholesale and can transfer between them.
+/// Warehouses that belong to DexLanka Pro Wholesale and can transfer between them.
 enum Site {
   dallas('dal', 'Dallas DC'),
   houston('hou', 'Houston DC');
@@ -326,8 +326,8 @@ class AiRow {
   bool get isNegative => value.contains('−') || value.contains('Out');
 }
 
-class AtlasNotification {
-  const AtlasNotification({
+class DexNotification {
+  const DexNotification({
     required this.priority,
     required this.tone,
     required this.icon,

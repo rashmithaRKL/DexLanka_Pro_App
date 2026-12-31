@@ -1,4 +1,4 @@
-package com.dexlanka.atlas_erp
+package com.dexlanka.pro
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

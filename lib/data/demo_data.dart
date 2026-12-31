@@ -2,7 +2,7 @@
 // Replace these lists with calls to your API when you connect a backend.
 
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import 'models.dart';
 
 /// "Today" in the demo data set.
@@ -11,7 +11,7 @@ final demoToday = DateTime(2026, 11, 16);
 const companies = <Company>[
   Company(
     id: 'all',
-    name: 'Atlas Holdings',
+    name: 'DexLanka Pro Holdings',
     label: 'All companies',
     currency: 'USD',
     icon: AppIcons.apps,
@@ -39,15 +39,15 @@ const companies = <Company>[
     warehouses: ['dal', 'hou', 'mfg', 'rm', 'sc', 'dm', 'up'],
     branches: [],
     salesMix: [
-      MixSlice('Atlas Wholesale', 1803600, 7.2),
-      MixSlice('Atlas Retail', 897200, 6.3),
-      MixSlice('Atlas Manufactura · external', 141000, 4.4),
+      MixSlice('DexLanka Pro Wholesale', 1803600, 7.2),
+      MixSlice('DexLanka Pro Retail', 897200, 6.3),
+      MixSlice('DexLanka Pro Manufactura · external', 141000, 4.4),
     ],
   ),
   Company(
     id: 'retail',
-    name: 'Atlas Retail LLC',
-    label: 'Atlas Retail',
+    name: 'DexLanka Pro Retail LLC',
+    label: 'DexLanka Pro Retail',
     currency: 'USD',
     icon: AppIcons.storefront,
     subtitle: '3 stores · USD',
@@ -92,8 +92,8 @@ const companies = <Company>[
   ),
   Company(
     id: 'wholesale',
-    name: 'Atlas Wholesale LLC',
-    label: 'Atlas Wholesale',
+    name: 'DexLanka Pro Wholesale LLC',
+    label: 'DexLanka Pro Wholesale',
     currency: 'USD',
     icon: AppIcons.warehouse,
     subtitle: '2 distribution centers · USD',
@@ -126,8 +126,8 @@ const companies = <Company>[
   ),
   Company(
     id: 'manuf',
-    name: 'Atlas Manufactura S. de R.L.',
-    label: 'Atlas Manufactura',
+    name: 'DexLanka Pro Manufactura S. de R.L.',
+    label: 'DexLanka Pro Manufactura',
     currency: 'MXN',
     icon: AppIcons.factory,
     subtitle: 'Roasting plant · MXN',
@@ -275,7 +275,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 1180, reserved: 44, reorderPoint: 600, max: 2400),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 127 · Atlas Manufactura 2,400',
+    otherCompanies: 'DexLanka Pro Retail 127 · DexLanka Pro Manufactura 2,400',
     weeklySales: [412, 398, 455, 470, 438, 492, 510, 486],
   ),
   Product(
@@ -298,7 +298,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 620, reserved: 20, reorderPoint: 300, max: 1500),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 96 · Atlas Manufactura 1,850',
+    otherCompanies: 'DexLanka Pro Retail 96 · DexLanka Pro Manufactura 1,850',
     weeklySales: [262, 281, 270, 295, 288, 301, 279, 290],
   ),
   Product(
@@ -321,7 +321,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 362, reserved: 22, reorderPoint: 250, max: 1200),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 54 · Atlas Manufactura 980',
+    otherCompanies: 'DexLanka Pro Retail 54 · DexLanka Pro Manufactura 980',
     weeklySales: [168, 175, 181, 170, 186, 179, 190, 182],
   ),
   Product(
@@ -344,7 +344,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 210, reserved: 0, reorderPoint: 150, max: 600),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 31 · Atlas Manufactura 420',
+    otherCompanies: 'DexLanka Pro Retail 31 · DexLanka Pro Manufactura 420',
     weeklySales: [150, 158, 149, 162, 171, 166, 174, 168],
   ),
   Product(
@@ -367,12 +367,12 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 140, reserved: 12, reorderPoint: 80, max: 400),
     },
     hasExpiringBatch: true,
-    otherCompanies: 'Atlas Retail 44',
+    otherCompanies: 'DexLanka Pro Retail 44',
     weeklySales: [71, 66, 58, 62, 55, 60, 64, 63],
   ),
   Product(
     id: 'grd',
-    name: 'Atlas Burr Grinder G2',
+    name: 'DexLanka Pro Burr Grinder G2',
     size: 'Each',
     sku: 'EQP-GRD-0002',
     barcode: '0 850012 35002 7',
@@ -390,7 +390,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 15, reserved: 1, reorderPoint: 8, max: 40),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 9',
+    otherCompanies: 'DexLanka Pro Retail 9',
     weeklySales: [7, 9, 8, 6, 10, 9, 11, 8],
   ),
   Product(
@@ -413,7 +413,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 44, reserved: 2, reorderPoint: 30, max: 150),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 17',
+    otherCompanies: 'DexLanka Pro Retail 17',
     weeklySales: [18, 21, 19, 22, 20, 17, 23, 19],
   ),
   Product(
@@ -436,7 +436,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 20, reserved: 0, reorderPoint: 10, max: 50),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 11',
+    otherCompanies: 'DexLanka Pro Retail 11',
     weeklySales: [6, 5, 7, 6, 8, 6, 7, 6],
   ),
   Product(
@@ -459,7 +459,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 1210, reserved: 40, reorderPoint: 500, max: 1500),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 640',
+    otherCompanies: 'DexLanka Pro Retail 640',
     weeklySales: [250, 262, 248, 271, 266, 259, 270, 264],
   ),
   Product(
@@ -482,7 +482,7 @@ const products = <Product>[
       Site.houston: StockLevel(onHand: 310, reserved: 24, reorderPoint: 240, max: 960),
     },
     hasExpiringBatch: false,
-    otherCompanies: 'Atlas Retail 0 · Domain store out',
+    otherCompanies: 'DexLanka Pro Retail 0 · Domain store out',
     weeklySales: [130, 124, 138, 121, 0, 0, 0, 0],
   ),
 ];
@@ -588,7 +588,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'dal',
     name: 'Dallas DC',
-    company: 'Atlas Wholesale',
+    company: 'DexLanka Pro Wholesale',
     icon: AppIcons.warehouse,
     utilization: 82,
     accuracy: 99.2,
@@ -598,7 +598,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'hou',
     name: 'Houston DC',
-    company: 'Atlas Wholesale',
+    company: 'DexLanka Pro Wholesale',
     icon: AppIcons.warehouse,
     utilization: 64,
     accuracy: 98.7,
@@ -608,7 +608,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'mfg',
     name: 'Monterrey · finished goods',
-    company: 'Atlas Manufactura',
+    company: 'DexLanka Pro Manufactura',
     icon: AppIcons.factory,
     utilization: 71,
     accuracy: 99.6,
@@ -618,7 +618,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'rm',
     name: 'Monterrey · raw materials',
-    company: 'Atlas Manufactura',
+    company: 'DexLanka Pro Manufactura',
     icon: AppIcons.inventory,
     utilization: 58,
     accuracy: 99.1,
@@ -628,7 +628,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'sc',
     name: 'South Congress stockroom',
-    company: 'Atlas Retail',
+    company: 'DexLanka Pro Retail',
     icon: AppIcons.storefront,
     utilization: 91,
     accuracy: 97.9,
@@ -638,7 +638,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'dm',
     name: 'Domain stockroom',
-    company: 'Atlas Retail',
+    company: 'DexLanka Pro Retail',
     icon: AppIcons.storefront,
     utilization: 74,
     accuracy: 97.2,
@@ -648,7 +648,7 @@ const warehouseStats = <WarehouseStats>[
   WarehouseStats(
     id: 'up',
     name: 'Uptown stockroom',
-    company: 'Atlas Retail',
+    company: 'DexLanka Pro Retail',
     icon: AppIcons.storefront,
     utilization: 69,
     accuracy: 96.4,
@@ -782,7 +782,7 @@ const approvals = <Approval>[
     what: '120 sacks green coffee · Brazil Cerrado',
     amount: r'US$48,200.00',
     isNegative: false,
-    requestedBy: 'Maya Chen · Atlas Manufactura',
+    requestedBy: 'Maya Chen · DexLanka Pro Manufactura',
     age: '2 h ago',
     reasons: [
       ApprovalReason(AppIcons.rule, r'Above your $25,000 approval threshold', Tone.warn),
@@ -918,8 +918,8 @@ const aiAnswers = <AiAnswer>[
   ),
 ];
 
-const notifications = <AtlasNotification>[
-  AtlasNotification(
+const notifications = <DexNotification>[
+  DexNotification(
     priority: 'Critical',
     tone: Tone.danger,
     icon: AppIcons.inventory2,
@@ -928,7 +928,7 @@ const notifications = <AtlasNotification>[
     productId: 'esp',
     topic: null,
   ),
-  AtlasNotification(
+  DexNotification(
     priority: 'High',
     tone: Tone.warn,
     icon: AppIcons.localShipping,
@@ -937,7 +937,7 @@ const notifications = <AtlasNotification>[
     productId: null,
     topic: null,
   ),
-  AtlasNotification(
+  DexNotification(
     priority: 'High',
     tone: Tone.warn,
     icon: AppIcons.payments,
@@ -946,7 +946,7 @@ const notifications = <AtlasNotification>[
     productId: null,
     topic: null,
   ),
-  AtlasNotification(
+  DexNotification(
     priority: 'Normal',
     tone: Tone.ai,
     icon: AppIcons.autoAwesome,
@@ -955,7 +955,7 @@ const notifications = <AtlasNotification>[
     productId: null,
     topic: AiTopic.margin,
   ),
-  AtlasNotification(
+  DexNotification(
     priority: 'Info',
     tone: Tone.neutral,
     icon: AppIcons.lock,
@@ -969,7 +969,7 @@ const notifications = <AtlasNotification>[
 const purchaseOrderLines = <PurchaseOrderLine>[
   PurchaseOrderLine(
     productId: 'grd',
-    name: 'Atlas Burr Grinder G2',
+    name: 'DexLanka Pro Burr Grinder G2',
     sku: 'EQP-GRD-0002',
     expected: 24,
     step: 1,
@@ -1012,7 +1012,7 @@ const purchaseOrderLines = <PurchaseOrderLine>[
 const warehouseDetails = <Site, WarehouseDetail>{
   Site.dallas: WarehouseDetail(
     name: 'Dallas DC',
-    company: 'Atlas Wholesale LLC',
+    company: 'DexLanka Pro Wholesale LLC',
     address: '4200 Irving Blvd, Dallas TX',
     value: 1042600,
     skuCount: 412,
@@ -1071,7 +1071,7 @@ const warehouseDetails = <Site, WarehouseDetail>{
   ),
   Site.houston: WarehouseDetail(
     name: 'Houston DC',
-    company: 'Atlas Wholesale LLC',
+    company: 'DexLanka Pro Wholesale LLC',
     address: '1150 Port Rd, Houston TX',
     value: 700000,
     skuCount: 388,
@@ -1089,7 +1089,7 @@ const warehouseDetails = <Site, WarehouseDetail>{
     docks: [
       DockSlot(
         time: '09:00',
-        title: 'PO-24121 · Atlas Manufactura',
+        title: 'PO-24121 · DexLanka Pro Manufactura',
         detail: 'Intercompany · 2 pallets',
         status: 'Expected',
         tone: Tone.neutral,

@@ -1,7 +1,7 @@
-import 'package:atlas_erp/theme/atlas_theme.dart';
+import 'package:dexlanka_pro/theme/app_theme.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:atlas_erp/erp/core/api.dart';
-import 'package:atlas_erp/erp/features/reports/business.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/features/reports/business.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'connected_app_test.dart' show TestApi, signIn, tap;
@@ -13,6 +13,8 @@ class DirectoryFixture extends TestApi {
     BusinessView view, {
     String search = '',
     String? cursor,
+    String? from,
+    String? to,
   }) async {
     calls++;
     if (view == BusinessView.branches) {
@@ -52,7 +54,7 @@ void main() {
     final api = DirectoryFixture();
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAtlasTheme(AtlasColors.light),
+        theme: buildAppTheme(DexColors.light),
         home: BusinessPage(api, Access(api.me), BusinessView.sessions),
       ),
     );
@@ -96,7 +98,7 @@ void main() {
     final api = DirectoryFixture();
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAtlasTheme(AtlasColors.light),
+        theme: buildAppTheme(DexColors.light),
         home: BusinessPage(api, Access(api.me), BusinessView.customers),
       ),
     );
@@ -120,7 +122,7 @@ void main() {
       me.object('entitlements')['modules'] = ['FINANCE'];
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAtlasTheme(AtlasColors.light),
+          theme: buildAppTheme(DexColors.light),
           home: BusinessPage(api, Access(me), BusinessView.profit),
         ),
       );
@@ -140,7 +142,7 @@ void main() {
       expect(BusinessView.values.where(access.canBrowse), isEmpty);
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAtlasTheme(AtlasColors.light),
+          theme: buildAppTheme(DexColors.light),
           home: BusinessPage(api, access, BusinessView.products),
         ),
       );

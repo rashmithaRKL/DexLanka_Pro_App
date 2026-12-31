@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Text with the design's defaults. [tracking] is letter spacing in em.
 class Txt extends StatelessWidget {
@@ -111,8 +111,8 @@ class _TapState extends State<Tap> {
       );
 }
 
-class AtlasCard extends StatelessWidget {
-  const AtlasCard({super.key, required this.child, this.padding = EdgeInsets.zero, this.radius = 18, this.outline});
+class DexCard extends StatelessWidget {
+  const DexCard({super.key, required this.child, this.padding = EdgeInsets.zero, this.radius = 18, this.outline});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -268,8 +268,8 @@ class ChoicePill extends StatelessWidget {
 
 enum ButtonKind { primary, outline, disabled, ok, danger, warn, soft, surface }
 
-class AtlasButton extends StatelessWidget {
-  const AtlasButton(
+class DexButton extends StatelessWidget {
+  const DexButton(
     this.label, {
     super.key,
     required this.onTap,
@@ -716,7 +716,7 @@ class MessageCard extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => AtlasCard(
+  Widget build(BuildContext context) => DexCard(
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
         child: SizedBox(
           width: double.infinity,

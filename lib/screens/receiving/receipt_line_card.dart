@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../state/app_state.dart';
 import '../../state/receiving.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/basics.dart';
 
 /// One purchase order line: collapsed summary, or open for counting.
@@ -21,7 +21,7 @@ class ReceiptLineCard extends StatelessWidget {
     final order = line.order;
     final isOpen = app.receiving!.openLineId == order.productId && !line.isVerified;
     final matches = line.difference == 0;
-    return AtlasCard(
+    return DexCard(
       radius: 16,
       child: AnimatedSize(
         duration: const Duration(milliseconds: 320),
@@ -136,7 +136,7 @@ class ReceiptLineCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          AtlasButton(
+          DexButton(
             'Confirm line',
             kind: line.canConfirm ? ButtonKind.primary : ButtonKind.disabled,
             onTap: () {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../state/app_state.dart';
-import '../../theme/atlas_theme.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 
@@ -22,7 +22,7 @@ class _TransactionsSectionState extends State<TransactionsSection> {
         children: [
           SectionHeader('Recent transactions', trailing: Txt('Tap for journal', size: 12, color: context.colors.text2)),
           const SizedBox(height: 10),
-          AtlasCard(
+          DexCard(
             child: DividedColumn(
               children: [
                 for (final transaction in context.app.recentTransactions)
@@ -141,7 +141,7 @@ class _TransactionRow extends StatelessWidget {
         children: [
           Txt.eyebrow(
             hasJournal
-                ? 'Journal · ${transaction.currency == 'MXN' ? 'MXN · Atlas Manufactura' : 'USD'}'
+                ? 'Journal · ${transaction.currency == 'MXN' ? 'MXN · DexLanka Pro Manufactura' : 'USD'}'
                 : 'Accounting impact',
             size: 10,
             color: c.text2,

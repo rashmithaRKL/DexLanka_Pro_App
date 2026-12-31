@@ -1,10 +1,10 @@
-import 'package:atlas_erp/data/demo_data.dart';
-import 'package:atlas_erp/data/models.dart';
-import 'package:atlas_erp/sheets/ask_atlas_sheet.dart';
-import 'package:atlas_erp/state/app_state.dart';
-import 'package:atlas_erp/state/receiving.dart';
-import 'package:atlas_erp/state/transfer.dart';
-import 'package:atlas_erp/utils/format.dart';
+import 'package:dexlanka_pro/data/demo_data.dart';
+import 'package:dexlanka_pro/data/models.dart';
+import 'package:dexlanka_pro/sheets/ask_sheet.dart';
+import 'package:dexlanka_pro/state/app_state.dart';
+import 'package:dexlanka_pro/state/receiving.dart';
+import 'package:dexlanka_pro/state/transfer.dart';
+import 'package:dexlanka_pro/utils/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -81,7 +81,7 @@ void main() {
     },
   );
 
-  test('Ask Atlas checks for delete requests first', () {
+  test('Ask DexLanka checks for delete requests first', () {
     expect(
       topicForQuestion('Delete last month’s stock adjustments'),
       AiTopic.deletion,

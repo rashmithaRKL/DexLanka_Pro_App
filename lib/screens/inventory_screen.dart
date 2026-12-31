@@ -5,7 +5,7 @@ import '../data/models.dart';
 import '../navigation/app_navigator.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
@@ -35,7 +35,7 @@ class InventoryScreen extends StatelessWidget {
       children: [
         TabTitle(
           'Inventory',
-          'Atlas Wholesale · ${app.site.label}',
+          'DexLanka Pro Wholesale · ${app.site.label}',
           trailing: Tap(
             label: 'Scan',
             onTap: () => context.nav.openScanner(mode: ScanMode.count),
@@ -87,11 +87,11 @@ class InventoryScreen extends StatelessWidget {
             leading: const IconTile(AppIcons.searchOff, size: 52, iconSize: 26, radius: 26, tone: Tone.neutral),
             title: app.query.isEmpty ? 'No products in this filter' : 'No products match “${app.query}”',
             body: 'Try a SKU like ATL-ESP-1000, scan the barcode, or clear the filters.',
-            action: AtlasButton('Clear search and filters',
+            action: DexButton('Clear search and filters',
                 height: 42, expand: false, kind: ButtonKind.soft, onTap: app.clearInventoryFilters),
           )
         else ...[
-          AtlasCard(child: DividedColumn(children: [for (final product in visible) _ProductRow(product)])),
+          DexCard(child: DividedColumn(children: [for (final product in visible) _ProductRow(product)])),
           Row(
             children: [
               Container(width: 2, height: 10, color: c.text3),
@@ -134,7 +134,7 @@ class _SearchFieldState extends State<_SearchField> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final app = context.app;
-    return AtlasCard(
+    return DexCard(
       radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: SizedBox(

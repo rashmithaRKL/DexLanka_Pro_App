@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 
@@ -56,7 +56,7 @@ class _BarcodePageState extends State<BarcodePage> {
       child: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          AtlasCard(
+          DexCard(
             child: AspectRatio(
               aspectRatio: 1.45,
               child: camera

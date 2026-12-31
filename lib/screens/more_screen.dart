@@ -5,7 +5,7 @@ import '../navigation/app_navigator.dart';
 import '../sheets/approval_sheet.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 import 'shell.dart';
 
@@ -37,14 +37,14 @@ class MoreScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Txt('Daniel Reyes', size: 18, weight: semi),
-                  Txt('Owner · Atlas Holdings · ${context.isIos ? 'Face ID' : 'Fingerprint'} on',
+                  Txt('Owner · DexLanka Pro Holdings · ${context.isIos ? 'Face ID' : 'Fingerprint'} on',
                       size: 12.5, color: c.text2),
                 ],
               ),
             ),
           ],
         ),
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -68,7 +68,7 @@ class MoreScreen extends StatelessWidget {
           const _Item('Customers', '412 accounts', AppIcons.groups),
           const _Item('Purchasing', '146 open POs', AppIcons.shoppingCart),
           const _Item('Sales', '1,932 orders this month', AppIcons.pointOfSale),
-          const _Item('Manufacturing', 'Atlas Manufactura only', AppIcons.factory),
+          const _Item('Manufacturing', 'DexLanka Pro Manufactura only', AppIcons.factory),
         ]),
         _Group('Finance & people', [
           const _Item('Finance', 'Ledgers · statements · banking', AppIcons.accountBalance),
@@ -99,7 +99,7 @@ class _Group extends StatelessWidget {
             child: Txt.eyebrow(title, color: context.colors.text2),
           ),
           const SizedBox(height: 8),
-          AtlasCard(radius: 16, child: DividedColumn(children: items)),
+          DexCard(radius: 16, child: DividedColumn(children: items)),
         ],
       );
 }

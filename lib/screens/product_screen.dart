@@ -8,7 +8,7 @@ import '../navigation/app_navigator.dart';
 import '../state/app_state.dart';
 import '../state/transfer.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
@@ -109,7 +109,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
           ],
         ),
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
           child: IntrinsicHeight(
@@ -203,7 +203,7 @@ class _LowStockCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AtlasButton(
+                child: DexButton(
                   'Request transfer',
                   icon: AppIcons.swapHoriz,
                   height: 42,
@@ -218,7 +218,7 @@ class _LowStockCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: AtlasButton(
+                child: DexButton(
                   'Draft PO',
                   icon: AppIcons.addShoppingCart,
                   height: 42,
@@ -258,7 +258,7 @@ class _Overview extends StatelessWidget {
 
     return Column(
       children: [
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
@@ -284,13 +284,13 @@ class _Overview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Txt('Stock by warehouse · Atlas Wholesale', weight: semi),
+              const Txt('Stock by warehouse · DexLanka Pro Wholesale', weight: semi),
               for (final site in Site.values)
                 Tap(
                   onTap: () => app.selectSite(site),
@@ -334,7 +334,7 @@ class _Overview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        AtlasCard(
+        DexCard(
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
@@ -405,7 +405,7 @@ class _Batches extends StatelessWidget {
           color: c.text2,
         ),
         const SizedBox(height: 8),
-        AtlasCard(
+        DexCard(
           radius: 16,
           child: DividedColumn(
             children: [
@@ -456,7 +456,7 @@ class _Movements extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return AtlasCard(
+    return DexCard(
       radius: 16,
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       child: Column(

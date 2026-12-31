@@ -6,7 +6,7 @@ import '../navigation/app_navigator.dart';
 import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 import 'shell.dart';
 import 'warehouse_screen.dart';
@@ -31,7 +31,7 @@ class OperationsScreen extends StatelessWidget {
       storageKey: 'operations',
       gap: 16,
       children: [
-        const TabTitle('Operations', 'Atlas Wholesale · Dallas DC'),
+        const TabTitle('Operations', 'DexLanka Pro Wholesale · Dallas DC'),
         Column(
           children: [
             for (var i = 0; i < tiles.length; i += 2) ...[
@@ -41,7 +41,7 @@ class OperationsScreen extends StatelessWidget {
           ],
         ),
         const SectionHeader('In flight'),
-        AtlasCard(
+        DexCard(
           child: DividedColumn(
             children: [
               const _FlightRow(AppIcons.swapHoriz, 'TR-1185 · Houston → Dallas', '240 units · arriving 10:00',
@@ -63,7 +63,7 @@ class OperationsScreen extends StatelessWidget {
           ),
         ),
         const SectionHeader('Next at the dock'),
-        AtlasCard(
+        DexCard(
           child: DividedColumn(
             children: [for (final slot in warehouseDetails[Site.dallas]!.docks.take(3)) DockRow(slot)],
           ),
@@ -83,7 +83,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
         onTap: () => onTap(globalRectOf(context)),
-        child: AtlasCard(
+        child: DexCard(
           radius: 16,
           padding: const EdgeInsets.all(14),
           child: Column(

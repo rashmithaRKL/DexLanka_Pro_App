@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:atlas_erp/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/core/api.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

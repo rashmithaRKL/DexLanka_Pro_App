@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
@@ -276,7 +276,7 @@ class _RecordsState extends State<Records> {
         : po
         ? '$number  ·  Due ${row.label("due_date")}'
         : '${row.label("business_date")}  ·  ${row.label("register_code")}';
-    return AtlasCard(
+    return DexCard(
       child: InkWell(
         onTap: stock || row['id'] is! String
             ? null
@@ -494,7 +494,7 @@ class _PurchaseState extends State<_Purchase> {
                 for (final line in lines)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: AtlasCard(
+                    child: DexCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

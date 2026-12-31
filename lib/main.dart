@@ -4,6 +4,6 @@ import 'app.dart';
 import 'erp/features/session/connected_app.dart';
 
 void main() {
-  const preview = bool.fromEnvironment('ATLAS_PREVIEW');
-  runApp(preview ? const AtlasApp() : const ConnectedApp());
+  const preview = bool.fromEnvironment('DEXLANKA_PREVIEW');
+  runApp(preview ? const DexLankaApp() : const ConnectedApp());
 }

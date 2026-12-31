@@ -8,7 +8,7 @@ import '../navigation/app_navigator.dart';
 import '../state/app_state.dart';
 import '../state/transfer.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
@@ -173,8 +173,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
           isDetailMono: true,
           extra: _FoundDetails(available: context.app.stockOf(product, Site.dallas).available, bin: _bin),
           actions: [
-            AtlasButton('Scan next', kind: ButtonKind.outline, onTap: _reset),
-            AtlasButton('Open product', onTap: () => context.nav.openProduct(product.id, site: Site.dallas)),
+            DexButton('Scan next', kind: ButtonKind.outline, onTap: _reset),
+            DexButton('Open product', onTap: () => context.nav.openProduct(product.id, site: Site.dallas)),
           ],
         ),
       _ScanResult.notOnOrder => _ResultCard(
@@ -183,8 +183,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
           title: 'Not on PO-24118',
           detail: '$name isn’t expected in this delivery. Set it aside — it won’t be added to stock.',
           actions: [
-            AtlasButton('Scan next', kind: ButtonKind.outline, onTap: _reset),
-            AtlasButton('Report extra item', kind: ButtonKind.warn, onTap: () {
+            DexButton('Scan next', kind: ButtonKind.outline, onTap: _reset),
+            DexButton('Report extra item', kind: ButtonKind.warn, onTap: () {
               context.readApp.showToast('Extra item reported on PO-24118', icon: AppIcons.report, tone: Tone.warn);
               _reset();
             }),
@@ -200,7 +200,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             onIncrease: () => setState(() => _count++),
           ),
           actions: [
-            AtlasButton('Save count', height: 52, onTap: () {
+            DexButton('Save count', height: 52, onTap: () {
               context.readApp.showToast('Saved to count CC-0219 · blind count, variance checked by the server',
                   icon: AppIcons.factCheck);
               _reset();
@@ -220,8 +220,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
           title: 'Code not recognised',
           detail: '0 850012 3??2 1 is partly unreadable. Try more light, or enter the code by hand.',
           actions: [
-            AtlasButton('Type code', kind: ButtonKind.outline, onTap: _typeCode),
-            AtlasButton('Try again', onTap: _reset),
+            DexButton('Type code', kind: ButtonKind.outline, onTap: _typeCode),
+            DexButton('Try again', onTap: _reset),
           ],
         ),
     };

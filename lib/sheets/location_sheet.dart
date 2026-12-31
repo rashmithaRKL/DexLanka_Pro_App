@@ -4,12 +4,12 @@ import '../data/models.dart';
 import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 
 /// Choose the source or destination warehouse of the current transfer.
 void showLocationSheet(BuildContext context, {required bool isDestination}) =>
-    showAtlasSheet<void>(context, builder: (_) => _LocationSheet(isDestination: isDestination));
+    showAppSheet<void>(context, builder: (_) => _LocationSheet(isDestination: isDestination));
 
 class _LocationSheet extends StatelessWidget {
   const _LocationSheet({required this.isDestination});
@@ -52,7 +52,7 @@ class _LocationSheet extends StatelessWidget {
             for (final site in Site.values)
               row(
                 site.label,
-                'Atlas Wholesale',
+                'DexLanka Pro Wholesale',
                 trailing: site == current ? Icon(AppIcons.check, size: 22, color: c.accentInk) : null,
                 onTap: () {
                   // There are two warehouses, so the other side is always the opposite one.
@@ -66,10 +66,10 @@ class _LocationSheet extends StatelessWidget {
               ),
             row(
               'Uptown store',
-              'Atlas Retail · different company',
+              'DexLanka Pro Retail · different company',
               trailing: const StatusBadge('Intercompany', tone: Tone.warn),
               onTap: () => app.showToast(
-                'Uptown belongs to Atlas Retail — that’s an intercompany sale, not a transfer',
+                'Uptown belongs to DexLanka Pro Retail — that’s an intercompany sale, not a transfer',
                 icon: AppIcons.info,
                 tone: Tone.warn,
               ),

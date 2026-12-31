@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../navigation/app_navigator.dart';
 import '../navigation/reveal.dart';
-import '../sheets/ask_atlas_sheet.dart';
+import '../sheets/ask_sheet.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
 import '../widgets/effects.dart';
 import 'home/home_screen.dart';
@@ -17,7 +17,7 @@ import 'inventory_screen.dart';
 import 'more_screen.dart';
 import 'operations_screen.dart';
 
-/// Tab bar, Ask Atlas button and the pages that keep them visible.
+/// Tab bar, Ask DexLanka button and the pages that keep them visible.
 class Shell extends StatefulWidget {
   const Shell({super.key});
 
@@ -63,7 +63,7 @@ class _ShellState extends State<Shell> {
                 ),
               ),
               bottomNavigationBar: _TabBar(selected: tab),
-              floatingActionButton: tab == AppTab.more ? null : const _AskAtlasButton(),
+              floatingActionButton: tab == AppTab.more ? null : const _AskButton(),
             ),
           ),
         );
@@ -197,7 +197,7 @@ class _TabBar extends StatelessWidget {
     return ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: bar));
   }
 
-  Widget _iosItem(AtlasColors c, String label, IconData icon, bool isSelected) {
+  Widget _iosItem(DexColors c, String label, IconData icon, bool isSelected) {
     final color = isSelected ? c.accentInk : c.text3;
     return SizedBox(
       height: 48,
@@ -212,7 +212,7 @@ class _TabBar extends StatelessWidget {
     );
   }
 
-  Widget _androidItem(AtlasColors c, String label, IconData icon, bool isSelected) => Column(
+  Widget _androidItem(DexColors c, String label, IconData icon, bool isSelected) => Column(
         children: [
           SizedBox(
             height: 32,
@@ -224,8 +224,8 @@ class _TabBar extends StatelessWidget {
       );
 }
 
-class _AskAtlasButton extends StatelessWidget {
-  const _AskAtlasButton();
+class _AskButton extends StatelessWidget {
+  const _AskButton();
 
   @override
   Widget build(BuildContext context) {
@@ -233,8 +233,8 @@ class _AskAtlasButton extends StatelessWidget {
     final isIos = context.isIos;
     return Builder(
       builder: (context) => Tap(
-        label: 'Ask Atlas',
-        onTap: () => showAskAtlas(context, origin: globalRectOf(context)),
+        label: 'Ask DexLanka',
+        onTap: () => showAsk(context, origin: globalRectOf(context)),
         child: Container(
           height: 56,
           width: isIos ? 56 : null,
@@ -253,7 +253,7 @@ class _AskAtlasButton extends StatelessWidget {
                   children: [
                     Icon(AppIcons.autoAwesome, size: 24, fill: 1, color: Colors.white),
                     SizedBox(width: 10),
-                    Txt('Ask Atlas', weight: semi, color: Colors.white),
+                    Txt('Ask DexLanka', weight: semi, color: Colors.white),
                   ],
                 ),
         ),

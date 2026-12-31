@@ -6,11 +6,11 @@ import '../navigation/app_navigator.dart';
 import '../navigation/reveal.dart';
 import '../state/app_state.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import '../widgets/basics.dart';
-import 'ask_atlas_sheet.dart';
+import 'ask_sheet.dart';
 
-void showNotificationsSheet(BuildContext context) => showAtlasSheet<void>(
+void showNotificationsSheet(BuildContext context) => showAppSheet<void>(
       context,
       builder: (_) => SheetBody(
         children: [
@@ -30,12 +30,12 @@ void showNotificationsSheet(BuildContext context) => showAtlasSheet<void>(
       ),
     );
 
-void _open(BuildContext context, AtlasNotification notification) {
+void _open(BuildContext context, DexNotification notification) {
   if (notification.productId != null) {
     context.nav.openProduct(notification.productId!, site: Site.dallas);
   } else if (notification.topic != null) {
     Navigator.of(context, rootNavigator: true).pop();
-    showAskAtlas(context, topic: notification.topic);
+    showAsk(context, topic: notification.topic);
   } else {
     context.readApp.showToast('Marked as read', icon: AppIcons.doneAll);
   }
@@ -44,7 +44,7 @@ void _open(BuildContext context, AtlasNotification notification) {
 class _NotificationRow extends StatelessWidget {
   const _NotificationRow(this.notification, {required this.onTap});
 
-  final AtlasNotification notification;
+  final DexNotification notification;
   final VoidCallback onTap;
 
   @override

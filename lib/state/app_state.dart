@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/demo_data.dart';
 import '../data/models.dart';
 import '../theme/app_icons.dart';
-import '../theme/atlas_theme.dart';
+import '../theme/app_theme.dart';
 import 'receiving.dart';
 import 'transfer.dart';
 
@@ -245,7 +245,7 @@ class AppState extends ChangeNotifier {
       movements.addAll(const [
         (title: 'Picked · SO-58210', detail: 'Blue Door Cafés · today 8:12 AM', quantity: -48),
         (title: 'Picked · SO-58197', detail: 'Cuppa Collective · Nov 14', quantity: -120),
-        (title: 'Received · GRN-77104', detail: 'Intercompany from Atlas Manufactura · Nov 10', quantity: 192),
+        (title: 'Received · GRN-77104', detail: 'Intercompany from DexLanka Pro Manufactura · Nov 10', quantity: 192),
         (title: 'Adjusted · ADJ-3381', detail: 'Damaged · approved by Ana P. · Nov 9', quantity: -12),
         (title: 'Transfer in · TR-1179', detail: 'From Houston DC · Nov 6', quantity: 240),
       ]);

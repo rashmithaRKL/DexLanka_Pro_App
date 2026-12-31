@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme/atlas_theme.dart';
+import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../../widgets/charts.dart';
@@ -9,6 +9,8 @@ import '../../core/components.dart';
 import '../approvals/approvals.dart';
 import '../records/records.dart';
 import '../../core/device.dart';
+import '../staff/my_time.dart';
+import 'attention.dart';
 import '../assistant/assistant.dart';
 import '../stock/stock_work.dart';
 import '../reports/business.dart';
@@ -69,7 +71,7 @@ class _WorkspaceState extends State<Workspace> {
         actions: [
           if (access.assistant)
             IconButton(
-              tooltip: 'Ask Atlas',
+              tooltip: 'Ask DexLanka',
               icon: const Icon(Icons.auto_awesome_outlined),
               onPressed: () => Navigator.push(
                 context,
@@ -102,7 +104,7 @@ class _WorkspaceState extends State<Workspace> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Txt(
-                  'A',
+                  'D',
                   color: Colors.white,
                   size: 19,
                   weight: bold,
@@ -213,7 +215,7 @@ class _WorkspaceState extends State<Workspace> {
       children: [
         const Txt('Account', size: 26, weight: bold),
         const SizedBox(height: 16),
-        AtlasCard(
+        DexCard(
           child: ListTile(
             leading: const IconTile(Icons.person_outline),
             title: Text(me.label('name')),
@@ -224,7 +226,7 @@ class _WorkspaceState extends State<Workspace> {
           const SizedBox(height: 22),
           Txt.eyebrow(scope, color: context.colors.text2),
           const SizedBox(height: 10),
-          AtlasCard(
+          DexCard(
             child: Column(
               children: [
                 for (final row in members(me, scope))
@@ -245,8 +247,23 @@ class _WorkspaceState extends State<Workspace> {
           ),
         ],
         const SizedBox(height: 16),
+        if (access.myTime) ...[
+          DexCard(
+            child: ListTile(
+              leading: const IconTile(Icons.schedule),
+              title: const Text('My time and leave'),
+              subtitle: const Text('Clock in or out, timesheet, leave'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => MyTimePage(widget.api)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (BusinessView.values.any(access.canBrowse)) ...[
-          AtlasCard(
+          DexCard(
             child: ListTile(
               leading: const IconTile(Icons.bar_chart_outlined),
               title: const Text('Reports and directories'),
@@ -263,7 +280,7 @@ class _WorkspaceState extends State<Workspace> {
           const SizedBox(height: 16),
         ],
         if (widget.setAppearance != null) ...[
-          AtlasCard(
+          DexCard(
             child: ListTile(
               leading: const Icon(Icons.contrast),
               title: const Text('Appearance'),
@@ -290,11 +307,11 @@ class _WorkspaceState extends State<Workspace> {
         ],
         FutureBuilder<bool>(
           future: hasUnlock,
-          builder: (_, state) => AtlasCard(
+          builder: (_, state) => DexCard(
             child: SwitchListTile(
               title: const Text('Biometric unlock'),
               subtitle: const Text(
-                'Resume this session after restarting Atlas. Signing out or switching companies clears it.',
+                'Resume this session after restarting DexLanka Pro. Signing out or switching companies clears it.',
               ),
               value: state.data ?? false,
               onChanged: changingLock || !state.hasData ? null : toggleUnlock,
@@ -438,7 +455,7 @@ class _OverviewState extends State<_Overview> {
             const SizedBox(height: 16),
           ],
           if (widget.access.receipts && sales == null)
-            AtlasCard(
+            DexCard(
               child: ListTile(
                 leading: const IconTile(Icons.receipt_long_outlined),
                 title: const Text('Your sales receipts'),
@@ -449,7 +466,7 @@ class _OverviewState extends State<_Overview> {
           if (purchasing != null) ...[
             panel(
               purchasing!,
-              (data) => AtlasCard(
+              (data) => DexCard(
                 child: ListTile(
                   leading: const IconTile(
                     Icons.assignment_turned_in_outlined,
@@ -472,7 +489,17 @@ class _OverviewState extends State<_Overview> {
             ApprovalsCard(key: ValueKey(snapshot), widget.api, widget.access),
             const SizedBox(height: 16),
           ],
-          panel(snapshot, operations),
+          panel(
+            snapshot,
+            (data) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AttentionCard(widget.api, widget.access, data),
+                const SizedBox(height: 16),
+                operations(data),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -590,7 +617,7 @@ class _OverviewState extends State<_Overview> {
         if (labels.keys.any((key) => metrics[key] != null)) ...[
           const Txt('Operations', size: 18, weight: semi),
           const SizedBox(height: 10),
-          AtlasCard(
+          DexCard(
             child: Column(
               children: [
                 for (final entry in labels.entries)
@@ -621,7 +648,7 @@ class _OverviewState extends State<_Overview> {
           ),
           if (data['truncated']?['items'] == true || data['items'] == null)
             const Txt('Only items in the available snapshot are shown.'),
-          AtlasCard(
+          DexCard(
             child: Column(
               children: [
                 if (low.isEmpty)
@@ -653,7 +680,7 @@ class _OverviewState extends State<_Overview> {
         ],
         if (!widget.access.inventory &&
             !labels.keys.any((key) => metrics[key] != null))
-          const AtlasCard(
+          const DexCard(
             padding: EdgeInsets.all(18),
             child: Txt(
               'No operational metrics are available for this account.',
