@@ -5,7 +5,7 @@ endpoints. Update this file when a feature ships.
 
 ## Built
 
-Sign-in with MFA and biometric unlock, home, receipts with detail, stock lots, barcode lookup, purchase orders (approve
+Sign-in with MFA, a new password in place of a temporary one, and biometric unlock, home, receipts with detail, stock lots, barcode lookup, purchase orders (approve
 and receive), transfers, stock counts, offline entry, Ask DexLanka, customer and supplier balances, cake and pickup
 orders, expiring stock, waste, financial reports and directories.
 
@@ -17,11 +17,12 @@ orders, expiring stock, waste, financial reports and directories.
 - **My time and leave**: clock in and out, own timesheet, leave requests.
 - **Purchase orders**: draft from a reorder suggestion, then submit for approval.
 - **Quality**: inspection results with the readings of the inspection plan. Quality problems are read-only.
-- **Maintenance**: request a repair, approve, start, checklist, hours, complete, cancel; report and close downtime.
+- **Maintenance**: request a repair, approve, schedule with a technician, start, checklist with notes, spare parts,
+  hours, complete, cancel; report and close downtime.
 - **Shop floor**: work center queues; start, pause, resume, setup done, report and finish an operation.
 - **Branch filter** on till sales, waste and expiring stock.
-- **Sinhala and Tamil**, chosen on the sign-in screen or in Account. `lib/erp/core/phrases.dart` holds the wording. Some
-  longer messages, and texts the ERP itself sends, are still in English.
+- **Sinhala and Tamil**, chosen on the sign-in screen or in Account. `lib/erp/core/phrases.dart` holds the wording. Texts
+  the ERP itself sends (its messages, account names, record notes) stay as the ERP writes them.
 
 ## Missing
 
@@ -29,7 +30,7 @@ orders, expiring stock, waste, financial reports and directories.
 | --- | --- |
 | Native check of the Sinhala and Tamil wording | A speaker of each language. The ERP marks its own dictionaries the same way |
 | Return or cancel stock adjustments and manufacturing orders from Approvals | No return step on the server; cancelling is final and stays on the web |
-| Maintenance scheduling, assignees and spare parts | Ready on the server; done on the web today |
+| Preventive maintenance plans, meter readings and downtime corrections | Ready on the server; done on the web today |
 | Push notifications | **Backend work**: the ERP has email, SMS and WhatsApp but no device registration. Also a Firebase project and an Apple push key from the owner |
 
 ## Before a store release

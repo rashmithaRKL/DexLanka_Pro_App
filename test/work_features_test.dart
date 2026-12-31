@@ -35,6 +35,19 @@ class WorkApi extends TestApi {
   Future<Json> repair(String id, String action, Json body, String key) =>
       _reply(action, body, key);
   @override
+  Future<Json> technicians() async => {
+    'items': [
+      {'id': 't1', 'name': 'Kasun'},
+    ],
+  };
+  @override
+  Future<Json> spareParts() async => {
+    'items': [
+      {'id': 'p1', 'name': 'Seal', 'available': 3, 'uom': 'pcs'},
+      {'id': 'p2', 'name': 'Motor', 'available': 0, 'uom': 'pcs'},
+    ],
+  };
+  @override
   Future<Json> operate(String id, String action, Json body, String key) =>
       _reply(action, body, key);
 
@@ -60,10 +73,25 @@ class WorkApi extends TestApi {
       'title': 'Oil change',
       'status': status,
       'requested_by': me['id'],
+      'scheduled_start': '2030-01-02T02:30:00Z',
+      'scheduled_end': '2030-01-02T05:00:00Z',
     },
     'checklist': [
-      {'task': 'Drain oil', 'result': null},
+      {'task': 'Drain oil', 'result': null, 'note': ''},
+      {'task': 'Check belt', 'result': 'PASS', 'note': 'From the web'},
     ],
+    'parts': [
+      {
+        'id': 'm1',
+        'kind': 'ISSUE',
+        'item': 'Seal',
+        'lot': 'L1',
+        'quantity': 2,
+        'returnable': 1,
+        'uom': 'pcs',
+      },
+    ],
+    'labour': <Json>[],
   };
 
   @override
@@ -212,8 +240,57 @@ void main() {
     await accept(tester, 'Complete');
     expect(api.sent.single.$1, 'complete');
     expect(api.sent.single.$2['checklist'], [
-      {'index': 0, 'result': 'PASS'},
+      {'index': 0, 'result': 'PASS', 'note': ''},
     ]);
+  });
+
+  testWidgets('saved progress leaves other checklist notes alone', (
+    tester,
+  ) async {
+    tall(tester);
+    final api = WorkApi();
+    await show(tester, WorkOrderPage(api, factory(api), 'w1'));
+    await tap(tester, 'Save progress');
+    expect(api.sent.single.$2['checklist'], isEmpty);
+    expect(find.text('From the web'), findsOneWidget);
+  });
+
+  testWidgets('a planner schedules and a technician moves spare parts', (
+    tester,
+  ) async {
+    tall(tester);
+    final api = WorkApi()..status = 'APPROVED';
+    await show(tester, WorkOrderPage(api, factory(api), 'w1'));
+    await tap(tester, 'Schedule work');
+    // Shown in the ERP's time zone.
+    expect(find.textContaining('2030-01-02 08:00'), findsWidgets);
+    await tester.tap(find.text('Technician'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kasun').last);
+    await tester.pumpAndSettle();
+    await accept(tester, 'Save schedule');
+    expect(api.sent.last.$1, 'schedule');
+    expect(api.sent.last.$2, {
+      'scheduledStart': '2030-01-02T02:30:00Z',
+      'scheduledEnd': '2030-01-02T05:00:00Z',
+      'assigneeId': 't1',
+    });
+
+    await tap(tester, 'Issue a spare part');
+    await tester.tap(find.text('Spare part'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Motor'), findsNothing);
+    await tester.tap(find.textContaining('Seal (3').last);
+    await tester.pumpAndSettle();
+    await type(tester, 'Quantity', '2');
+    await accept(tester, 'Issue part');
+    expect(api.sent.last.$1, 'parts');
+    expect(api.sent.last.$2, {'itemId': 'p1', 'quantity': 2, 'notes': ''});
+
+    await tap(tester, 'Return unused parts');
+    await accept(tester, 'Return');
+    expect(api.sent.last.$1, 'parts/m1/return');
+    expect(api.sent.last.$2, {'quantity': 1, 'notes': ''});
   });
 
   testWidgets('a requester cannot approve their own maintenance work', (

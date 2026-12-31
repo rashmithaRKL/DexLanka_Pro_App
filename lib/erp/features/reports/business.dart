@@ -473,8 +473,10 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     final company = widget.access.user.object('company').label('name');
     final contextLine = [
       company,
-      if (data['from'] != null) data.label('from'),
-      if (data['to'] != null) 'to ${data.label("to")}',
+      if (data['to'] != null)
+        data['from'] == null
+            ? 'to ${data.label("to")}'
+            : '${data.label("from")} to ${data.label("to")}',
       if (data['asOf'] != null) 'as of ${data.label("asOf")}',
       if (view.paged && data['total'] != null) '${data.label("total")} results',
     ].join('  ·  ');
@@ -547,7 +549,13 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
                     _ => <String>[],
                   })
                     if (totals[field] != null)
-                      pair(label(field), money(totals, field)),
+                      pair(
+                        label(field),
+                        // Statements nest the amount, next to a comparison.
+                        totals[field] is Json
+                            ? money(totals.object(field), 'amount')
+                            : money(totals, field),
+                      ),
               ],
             ),
           ),
@@ -599,6 +607,11 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     'grni': 'Received, not invoiced',
     'week_value': 'Expiring this week',
     'waste_pct': 'Waste %',
+    'branch_cogs': 'Cost of sales',
+    'branch_margin': 'Margin',
+    'branch_margin_pct': 'Margin %',
+    'uom': 'Unit',
+    'sku': 'SKU',
     'counted_cash': 'Cash counted',
     'expected_cash': 'Cash expected',
     'variance': 'Cash difference',
@@ -896,18 +909,23 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
           ].contains(key)) {
         return money(row, key);
       }
-      return row.label(key);
+      return _spaced(row.label(key));
     }
 
     final step = action(row, asOf);
     return DexCard(
       child: ExpansionTile(
+        // The card already has a border.
+        shape: const Border(),
         key: ValueKey((
           view,
           row['id'] ?? row['branch_id'] ?? row['key'] ?? title,
         )),
         title: Words(title),
-        subtitle: Words(summary),
+        // Account codes stay as the ERP writes them.
+        subtitle: Words(
+          view == BusinessView.trial ? summary : _spaced(summary),
+        ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
           for (final field in details)
@@ -939,3 +957,9 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     );
   }
 }
+
+/// "ON_HOLD" as people read it.
+String _spaced(String text) => text.replaceAllMapped(
+  RegExp(r'\b[A-Z]+(_[A-Z]+)+\b'),
+  (code) => code[0]!.replaceAll('_', ' '),
+);

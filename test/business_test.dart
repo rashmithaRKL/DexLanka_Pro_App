@@ -30,7 +30,9 @@ class DirectoryFixture extends TestApi {
     }
     if (view == BusinessView.profit) {
       return {
-        'totals': {'net_profit': -10},
+        'totals': {
+          'net_profit': {'amount': -10},
+        },
         'sections': [
           {
             'title': 'Expenses',

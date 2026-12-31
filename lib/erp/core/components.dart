@@ -202,10 +202,18 @@ class Ask {
     this.number = false,
     this.initial = '',
     this.max = 400,
+    this.options,
+    this.moment = false,
   });
   final String label, initial;
   final bool required, number;
   final int max;
+
+  /// Values to choose from, with their wording. The answer is the value.
+  final Map<String, String>? options;
+
+  /// A date and time in the ERP's time zone, answered as an ISO time.
+  final bool moment;
 }
 
 /// Asks for a few values. Pops the trimmed answers, or null when cancelled.
@@ -245,6 +253,64 @@ class _AskDialogState extends State<_AskDialog> {
     super.dispose();
   }
 
+  Future<void> pickMoment(int i) async {
+    final now = colomboTime();
+    final at = DateTime.tryParse(inputs[i].text);
+    final start = at == null ? now : colomboTime(at);
+    final today = DateTime(now.year, now.month, now.day);
+    final day = await showDatePicker(
+      context: context,
+      firstDate: start.isBefore(today)
+          ? DateTime(start.year, start.month, start.day)
+          : today,
+      lastDate: DateTime(now.year + 2, 12, 31),
+      initialDate: DateTime(start.year, start.month, start.day),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: start.hour, minute: start.minute),
+    );
+    if (time == null || !mounted) return;
+    String two(int n) => '$n'.padLeft(2, '0');
+    setState(
+      () => inputs[i].text =
+          '${isoDay(day)}T${two(time.hour)}:${two(time.minute)}:00+05:30',
+    );
+  }
+
+  Widget input(int i, Ask field) {
+    if (field.options != null) {
+      return Picker(
+        field.label,
+        field.options!,
+        field.options!.containsKey(inputs[i].text) ? inputs[i].text : null,
+        (value) => setState(() => inputs[i].text = value ?? ''),
+      );
+    }
+    if (field.moment) {
+      return OutlinedButton.icon(
+        onPressed: () => pickMoment(i),
+        icon: const Icon(Icons.event_outlined),
+        label: Words(
+          inputs[i].text.isEmpty
+              ? field.label
+              : '${field.label}  ·  ${clockText(inputs[i].text)}',
+        ),
+      );
+    }
+    return TextField(
+      controller: inputs[i],
+      maxLength: field.number ? null : field.max,
+      minLines: 1,
+      maxLines: field.number ? 1 : 3,
+      keyboardType: field.number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      decoration: InputDecoration(labelText: tr(field.label)),
+    );
+  }
+
   void submit() {
     final answers = [for (final input in inputs) input.text.trim()];
     String? found;
@@ -275,16 +341,7 @@ class _AskDialogState extends State<_AskDialog> {
           for (final (i, field) in widget.fields.indexed)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: TextField(
-                controller: inputs[i],
-                maxLength: field.number ? null : field.max,
-                minLines: 1,
-                maxLines: field.number ? 1 : 3,
-                keyboardType: field.number
-                    ? const TextInputType.numberWithOptions(decimal: true)
-                    : null,
-                decoration: InputDecoration(labelText: tr(field.label)),
-              ),
+              child: input(i, field),
             ),
           if (problem != null)
             Padding(

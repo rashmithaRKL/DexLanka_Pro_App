@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/components.dart';
 import '../home/workspace.dart';
 import '../../core/language.dart';
 import '../../core/device.dart';
@@ -185,6 +186,12 @@ class _SignInState extends State<_SignIn> {
   final email = TextEditingController();
   final password = TextEditingController();
   final code = TextEditingController();
+  final next = TextEditingController();
+  final again = TextEditingController();
+  final keys = CommandKeys();
+
+  /// The administrator gave this person a temporary password.
+  bool renew = false;
   bool busy = false, mfa = false, obscure = true, authenticated = false;
   late String? error = widget.notice;
 
@@ -193,6 +200,8 @@ class _SignInState extends State<_SignIn> {
     email.dispose();
     password.dispose();
     code.dispose();
+    next.dispose();
+    again.dispose();
     super.dispose();
   }
 
@@ -218,9 +227,39 @@ class _SignInState extends State<_SignIn> {
     }
   }
 
+  Future<void> savePassword() async {
+    final problem = password.text.isEmpty
+        ? 'Enter your temporary password.'
+        : next.text.length < 16
+        ? 'Use at least 16 characters.'
+        : next.text != again.text
+        ? 'The two new passwords are different.'
+        : null;
+    setState(() {
+      error = problem;
+      busy = problem == null;
+    });
+    if (problem != null) return;
+    try {
+      final body = {'current': password.text, 'next': next.text};
+      await widget.api.changePassword(
+        password.text,
+        next.text,
+        keys.forBody('password', body),
+      );
+      final me = await widget.api.identity();
+      if (mounted) await widget.enter(me);
+    } on ErpError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit() async {
     if (busy) return;
     FocusScope.of(context).unfocus();
+    if (renew) return savePassword();
     if (!authenticated &&
         (mfa
             ? code.text.trim().isEmpty
@@ -260,7 +299,11 @@ class _SignInState extends State<_SignIn> {
         authenticated = true;
       }
       final me = await widget.api.identity();
-      if (mounted) await widget.enter(me);
+      if (!mounted) return;
+      if (me['kind'] == 'TENANT' && me['mustChangePassword'] == true) {
+        return setState(() => renew = true);
+      }
+      await widget.enter(me);
     } on ErpError catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
@@ -333,7 +376,9 @@ class _SignInState extends State<_SignIn> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Txt(
-                                authenticated
+                                renew
+                                    ? 'Choose a new password'
+                                    : authenticated
                                     ? 'Open workspace'
                                     : mfa
                                     ? 'Two-step verification'
@@ -344,7 +389,9 @@ class _SignInState extends State<_SignIn> {
                               ),
                               const SizedBox(height: 7),
                               Txt(
-                                authenticated
+                                renew
+                                    ? 'Your password is temporary. Use at least 16 characters.'
+                                    : authenticated
                                     ? 'Checking your account and permissions.'
                                     : mfa
                                     ? 'Enter an authenticator code or a recovery code.'
@@ -353,7 +400,32 @@ class _SignInState extends State<_SignIn> {
                                 height: 1.45,
                               ),
                               const SizedBox(height: 24),
-                              if (!authenticated && !mfa) ...[
+                              if (renew)
+                                for (final (label, input) in [
+                                  ('Temporary password', password),
+                                  ('New password', next),
+                                  ('New password again', again),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: TextField(
+                                      controller: input,
+                                      enabled: !busy,
+                                      obscureText: true,
+                                      enableSuggestions: false,
+                                      autocorrect: false,
+                                      autofillHints: [
+                                        input == password
+                                            ? AutofillHints.password
+                                            : AutofillHints.newPassword,
+                                      ],
+                                      decoration: field(
+                                        label,
+                                        Icons.lock_outline,
+                                      ),
+                                    ),
+                                  )
+                              else if (!authenticated && !mfa) ...[
                                 TextField(
                                   controller: email,
                                   enabled: !busy,
@@ -439,7 +511,9 @@ class _SignInState extends State<_SignIn> {
                                         ),
                                       )
                                     : Words(
-                                        authenticated
+                                        renew
+                                            ? 'Save password'
+                                            : authenticated
                                             ? 'Retry'
                                             : mfa
                                             ? 'Verify'

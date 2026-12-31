@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 class TestApi extends ErpApi {
   bool mfa = false;
   bool setup = false;
+  bool temporary = false;
+  final changes = <(String, String)>[];
   bool scoped = false;
   bool approved = false;
   bool signedOut = false;
@@ -21,6 +23,7 @@ class TestApi extends ErpApi {
     'name': 'Lake Owner',
     'email': 'tester@example.test',
     'mfaSetupRequired': setup,
+    'mustChangePassword': temporary,
     'warehouseScoped': scoped,
     'tenant': {'id': 't', 'name': 'Lake Stores', 'currency': 'LKR'},
     'company': {'name': company, 'id': company},
@@ -46,6 +49,14 @@ class TestApi extends ErpApi {
     'authenticated': true,
     'mfaRequired': mfa,
   };
+  @override
+  Future<Json> changePassword(String current, String next, String key) async {
+    changes.add((current, next));
+    if (current != 'temporary') throw const ErpError('Incorrect', 409);
+    temporary = false;
+    return {'status': 'CHANGED'};
+  }
+
   @override
   Future<Json> verify(String code) async {
     if (code != '123456') throw const ErpError('Incorrect code', 409);
@@ -238,6 +249,31 @@ void main() {
       expect(find.text('Alpine'), findsNothing);
     },
   );
+  testWidgets('a temporary password is replaced before the workspace opens', (
+    tester,
+  ) async {
+    final api = TestApi()..temporary = true;
+    await signIn(tester, api);
+    expect(find.text('Choose a new password'), findsOneWidget);
+    Future<void> save(String current, String next, String again) async {
+      for (final (i, text) in [current, next, again].indexed) {
+        await tester.enterText(find.byType(TextField).at(i), text);
+      }
+      await tester.ensureVisible(find.text('Save password'));
+      await tap(tester, 'Save password');
+    }
+
+    const good = 'a much longer password';
+    await save('temporary', 'short', 'short');
+    await save('temporary', good, 'another long password');
+    expect(find.text('The two new passwords are different.'), findsOneWidget);
+    expect(api.changes, isEmpty);
+    await save('wrong', good, good);
+    expect(find.text('Incorrect'), findsOneWidget);
+    await save('temporary', good, good);
+    expect(api.changes.last, ('temporary', good));
+    expect(find.text('Overview'), findsOneWidget);
+  });
   testWidgets('restricted warehouse accounts skip company-wide reads', (
     tester,
   ) async {

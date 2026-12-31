@@ -349,7 +349,7 @@ class _RecordsState extends State<Records> {
                   Txt(row.label('items'), maxLines: 2, color: c.text2)
                 else
                   Txt(
-                    '${row.label("customer_name", "Walk-in")}  ·  ${row.label("methods")}',
+                    '${row.label("customer_name", "Walk-in")}  ·  ${row.label("methods").split(", ").map(tr).join(", ")}',
                     color: c.text2,
                   ),
                 const SizedBox(height: 6),

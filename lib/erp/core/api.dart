@@ -276,6 +276,13 @@ class ErpApi {
   Future<Json> verify(String code) =>
       _post('auth/mfa/verify', {'code': code.trim()});
   Future<Json> identity() => _send('auth/me');
+
+  /// The ERP ends this person's other sessions and keeps this one.
+  Future<Json> changePassword(String current, String next, String key) => _post(
+    'auth/password',
+    {'currentPassword': current, 'newPassword': next},
+    key: key,
+  );
   Future<Json> switchTo(String scope, String id) async {
     if (scope != 'company' && scope != 'workspace') {
       throw ArgumentError.value(scope);
@@ -359,7 +366,12 @@ class ErpApi {
   Future<Json> requestRepair(Json body, String key) =>
       _command('maintenance/work-orders', body, key);
 
-  /// [action] is approve, start, progress, labour, complete or cancel.
+  /// Active users who can be given maintenance work.
+  Future<Json> technicians() => _send('maintenance/technicians');
+  Future<Json> spareParts() => _send('maintenance/spare-parts');
+
+  /// [action] is approve, schedule, start, progress, labour, parts, complete, cancel
+  /// or `parts/<movement>/return`.
   Future<Json> repair(String id, String action, Json body, String key) =>
       _command(
         'maintenance/work-orders/${Uri.encodeComponent(id)}/$action',
