@@ -1,0 +1,301 @@
+// Only run against a disposable Java demo with sample accounts enabled.
+import 'dart:convert';
+import 'dart:io';
+import 'package:atlas_erp/erp/core/api.dart';
+
+void check(bool ok, String operation) {
+  if (!ok) throw StateError(operation);
+}
+
+Future<void> main(List<String> args) async {
+  final port = int.parse(args.first);
+  final origin = 'http://127.0.0.1:$port';
+  final client = HttpClient();
+  final req = await client.getUrl(Uri.parse('$origin/api/auth/config'));
+  req.followRedirects = false;
+  final config =
+      jsonDecode(await utf8.decoder.bind(await req.close()).join()) as Json;
+  client.close();
+  check(
+    config['demo'] == true && config['publicDemo'] == false,
+    'Local demo required',
+  );
+  final accounts = config.rows('demoAccounts');
+  check(accounts.isNotEmpty, 'Enable sample accounts in the local demo');
+  var approved = false;
+  for (final account in accounts.where((a) => a['role'] != 'platform')) {
+    final api = ErpApi(origin: origin);
+    try {
+      await api.login(account['email'], account['password']);
+      final me = await api.identity();
+      check(me['kind'] == 'TENANT', 'Identity');
+      final state = await api.state();
+      final views = BusinessView.values.where(Access(me).canBrowse);
+      for (final view in views) {
+        final page = await api.browse(view);
+        final results = page.rows(view.collection);
+        if (view.collection == 'sections') {
+          for (final section in results) {
+            section.rows('rows');
+          }
+        }
+        if (view.paged && page['next'] != null) {
+          (await api.browse(view, cursor: page['next'])).rows('items');
+        }
+      }
+      stdout.writeln('Verified ${views.length} reports and directories');
+      final lots = await api.lots();
+      final orders = Access(me).orders
+          ? await api.orders(status: 'SUBMITTED')
+          : <String, dynamic>{'items': []};
+      (await api.receipts()).rows('items');
+      final policies = await api.policies();
+      final end = DateTime.now().toUtc().add(
+        const Duration(hours: 5, minutes: 30),
+      );
+      final report = await api.sales(
+        end
+            .subtract(const Duration(days: 6))
+            .toIso8601String()
+            .split('T')
+            .first,
+        end.toIso8601String().split('T').first,
+      );
+      stdout.writeln(
+        '${account["role"]} • ${lots.rows("items").length} lots, ${orders.rows("items").length} pending orders, ${policies.rows("items").length} policies, ${report.rows("days").length} register days, ${state.object("metrics").length} metrics',
+      );
+      if (me.rows('companies').length > 1) {
+        final other = me
+            .rows('companies')
+            .firstWhere((c) => c['id'] != me.object('company')['id']);
+        check(
+          (await api.switchTo(
+                'company',
+                other['id'],
+              )).object('company')['id'] ==
+              other['id'],
+          'Switch',
+        );
+        await api.switchTo('company', me.object('company')['id']);
+        stdout.writeln('Company switch passed');
+      }
+      final sale = (await api.receipts()).rows('items').firstOrNull;
+      if (sale != null) {
+        final receipt = await api.receipt(sale['id']);
+        check(
+          receipt.rows('lines').isNotEmpty &&
+              receipt.rows('tenders').isNotEmpty,
+          'Receipt',
+        );
+        stdout.writeln('Receipt detail passed');
+      }
+      if (args.contains('--approvals-demo') && account['role'] == 'admin') {
+        await approvalsDemo(api, me);
+      }
+      if (args.contains('--stock-demo')) {
+        await stockDemo(api, me, account['role']);
+      }
+      if (account['role'] == 'admin' && args.contains('--approve-demo-order')) {
+        final id = orders.rows('items').first['id'];
+        final detail = await api.order(id);
+        check(
+          detail.rows('lines').isNotEmpty &&
+              detail.object('order')['status'] == 'SUBMITTED',
+          'Review',
+        );
+        final key = commandKey();
+        await api.approve(id, key);
+        await api.approve(id, key);
+        check(
+          (await api.order(id)).object('order')['status'] == 'APPROVED',
+          'Approval',
+        );
+        approved = true;
+        stdout.writeln('Approval and idempotent replay passed');
+      }
+    } finally {
+      await api.logout();
+    }
+  }
+  if (args.contains('--approve-demo-order')) {
+    check(approved, 'Demo admin required');
+  }
+}
+
+/// Returns or rejects one document of each kind that allows it and approves the rest.
+Future<void> approvalsDemo(ErpApi api, Json me) async {
+  final access = Access(me);
+  for (final kind in ApprovalKind.values.where(access.canDecide)) {
+    final rows = (await api.pending(kind)).rows('items');
+    check(rows.isNotEmpty, 'Fresh demo required: ${kind.name}');
+    final row = rows.first;
+    check(access.mayDecide(kind, row, []), 'May decide ${kind.name}');
+    final approve = const [
+      ApprovalKind.payment,
+      ApprovalKind.customerWriteOff,
+      ApprovalKind.leave,
+    ].contains(kind);
+    final key = commandKey();
+    for (var replay = 0; replay < 2; replay++) {
+      await api.decide(
+        kind,
+        row['id'],
+        approve: approve,
+        note: approve ? '' : 'Please correct this entry',
+        key: key,
+      );
+    }
+    check(
+      (await api.pending(
+        kind,
+      )).rows('items').every((r) => r['id'] != row['id']),
+      'Decided ${kind.name}',
+    );
+    stdout.writeln(
+      '${kind.name}: ${approve ? "approved" : kind.declined}, replay passed',
+    );
+  }
+}
+
+Future<void> stockDemo(ErpApi api, Json me, String role) async {
+  final settings = await api.assistantSettings();
+  check(
+    settings['enabled'] == true && settings['openRouter'] == false,
+    'Require local answers',
+  );
+  final answer = await api.ask(
+    'Which items are below their reorder point?',
+    [],
+    null,
+  );
+  check(answer.label('summary', '').isNotEmpty, 'Assistant');
+  stdout.writeln('Ask ERP passed');
+  if (role == 'admin') {
+    final scan = await api.barcode('RM001-BAG25');
+    check(
+      scan.object('item')['id'] == 'hdpe' && scan.number('baseQuantity') == 25,
+      'Barcode',
+    );
+    final open = await api.orders(status: 'open');
+    final po = await api.order(open.rows('items').first['id']);
+    final line = po
+        .rows('lines')
+        .firstWhere((l) => l.number('outstanding') >= 1);
+    final payload = {
+      'warehouseId': po.rows('warehouses').first['id'],
+      'deliveryNote': 'mobile-${commandKey()}',
+      'lines': [
+        {'lineId': line['id'], 'unit': line['uom'], 'quantity': '1'},
+      ],
+    };
+    final receiptKey = commandKey();
+    final id = po.object('order')['id'];
+    final grn = await api.receive(id, payload, receiptKey);
+    check(
+      grn['number'] != null &&
+          (await api.receive(id, payload, receiptKey))['number'] ==
+              grn['number'],
+      'Receipt replay',
+    );
+    stdout.writeln('Barcode and receipt replay passed');
+    final count = await api.count(
+      (await api.counts()).rows('items').first['id'],
+    );
+    final row = count.rows('lines').first;
+    final entry = {
+      'entries': [
+        {
+          'lineId': row['id'],
+          'countedQty': '1',
+          'expectedVersion': row['entry_version'],
+        },
+      ],
+    };
+    final countKey = commandKey();
+    final countId = count.object('count')['id'];
+    await api.syncCount(countId, entry, countKey, me);
+    check(
+      (await api.syncCount(countId, entry, countKey, me))['id'] == countId,
+      'count replay',
+    );
+    try {
+      await api.syncCount(countId, entry, commandKey(), me);
+      throw StateError('Stale count accepted');
+    } on ErpError catch (e) {
+      check(e.status == 409, 'Stale version rejected');
+    }
+    stdout.writeln('Count replay and conflict passed');
+    final lot = (await api.lots())
+        .rows('items')
+        .firstWhere(
+          (l) =>
+              l['status'] == 'RELEASED' &&
+              !l.label('sku').startsWith('TG-') &&
+              l['open_count'] == null &&
+              l.number('available') >= 1,
+        );
+    final warehouse = (await api.warehouses())
+        .rows('items')
+        .firstWhere(
+          (w) => w['active'] == true && w['id'] != lot['warehouse_id'],
+        );
+    final draft = await api.createTransfer(false, {
+      'fromWarehouseId': lot['warehouse_id'],
+      'toWarehouseId': warehouse['id'],
+      'lines': [
+        {'lotId': lot['id'], 'quantity': '1'},
+      ],
+    }, commandKey());
+    check(
+      (await api.transfer(false, draft['id'])).rows('lines').length == 1,
+      'Draft transfer',
+    );
+    check(
+      (await api.move(
+            false,
+            draft['id'],
+            'post',
+            {},
+            commandKey(),
+          ))['status'] ==
+          'POSTED',
+      'Warehouse transfer',
+    );
+    stdout.writeln('Warehouse transfer passed');
+  } else if (role == 'cakerbakers-owner') {
+    final branches = (await api.branches())
+        .rows('branches')
+        .where((b) => b['active'] == true)
+        .toList();
+    final source = branches.firstWhere(
+      (b) => b['kind'] == 'CENTRAL',
+      orElse: () => branches.first,
+    );
+    final dest = branches.firstWhere((b) => b['id'] != source['id']);
+    final stock = (await api.branchStock(source['id'])).rows('rows');
+    final product = stock.firstWhere((item) => item.number('on_hand') >= 1);
+    final draft = await api.createTransfer(true, {
+      'fromBranchId': source['id'],
+      'toBranchId': dest['id'],
+      'lines': [
+        {'itemId': product['item_id'], 'quantity': '1'},
+      ],
+    }, commandKey());
+    final id = draft['id'];
+    check(
+      (await api.move(true, id, 'dispatch', {}, commandKey()))['status'] ==
+          'DISPATCHED',
+      'Dispatch',
+    );
+    final dispatched = await api.transfer(true, id);
+    check(dispatched.object('can')['receive'] == true, 'Can receive');
+    check(
+      (await api.move(true, id, 'receive', {
+            'lines': [],
+          }, commandKey()))['status'] ==
+          'RECEIVED',
+      'Receipt',
+    );
+    stdout.writeln('Branch dispatch and receipt passed');
+  }
+}

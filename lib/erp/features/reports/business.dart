@@ -1,0 +1,585 @@
+import 'package:flutter/material.dart';
+
+import '../../../theme/atlas_theme.dart';
+import '../../../utils/format.dart';
+import '../../../widgets/basics.dart';
+import '../../core/api.dart';
+import '../../core/components.dart';
+
+class BusinessMenu extends StatelessWidget {
+  const BusinessMenu(this.api, this.access, {super.key});
+  final ErpApi api;
+  final Access access;
+
+  @override
+  Widget build(BuildContext context) {
+    const groups = {
+      'Reports': [
+        BusinessView.branches,
+        BusinessView.valuation,
+        BusinessView.profit,
+        BusinessView.balance,
+        BusinessView.trial,
+      ],
+      'Money owed': [BusinessView.receivables, BusinessView.payables],
+      'Shop': [
+        BusinessView.sessions,
+        BusinessView.pickups,
+        BusinessView.expiry,
+        BusinessView.waste,
+      ],
+      'Operations': [
+        BusinessView.sales,
+        BusinessView.production,
+        BusinessView.warehouses,
+        BusinessView.products,
+      ],
+      'People and partners': [
+        BusinessView.customers,
+        BusinessView.suppliers,
+        BusinessView.employees,
+      ],
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('Reports and directories')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final group in groups.entries)
+            if (group.value.any(access.canBrowse)) ...[
+              Txt.eyebrow(group.key, color: context.colors.text2),
+              const SizedBox(height: 10),
+              AtlasCard(
+                child: Column(
+                  children: [
+                    for (final view in group.value.where(access.canBrowse))
+                      ListTile(
+                        title: Text(view.title),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BusinessPage(api, access, view),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class BusinessPage extends StatefulWidget {
+  const BusinessPage(this.api, this.access, this.view, {super.key});
+  final ErpApi api;
+  final Access access;
+  final BusinessView view;
+  @override
+  State<BusinessPage> createState() => _BusinessPageState();
+}
+
+class _BusinessPageState extends State<BusinessPage> {
+  BusinessView get view => widget.view;
+  final query = TextEditingController();
+  final scroll = ScrollController();
+  final previous = <String?>[];
+  String? cursor;
+  String search = '';
+  bool margin = false;
+  late Future<Json> future = load();
+
+  Future<Json> load() async {
+    if (!widget.access.canBrowse(view)) {
+      throw const ErpError('This view is unavailable for this account.');
+    }
+    final data = await widget.api.browse(view, search: search, cursor: cursor);
+    final records = data.rows(view.collection);
+    if (view.collection == 'sections') {
+      for (final section in records) {
+        section.rows('rows');
+      }
+    }
+    if (data['next'] != null && data['next'] is! String) throw invalidReply;
+    return data;
+  }
+
+  void reload() {
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() {
+      future = load();
+    });
+  }
+
+  void findRecords(String value) {
+    search = value.trim();
+    previous.clear();
+    cursor = null;
+    reload();
+  }
+
+  @override
+  void dispose() {
+    query.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(view.title),
+      actions: [
+        IconButton(
+          onPressed: reload,
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Refresh',
+        ),
+      ],
+    ),
+    body: SafeArea(
+      child: Column(
+        children: [
+          if (view.paged && view.searchable)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                controller: query,
+                textInputAction: TextInputAction.search,
+                onSubmitted: findRecords,
+                decoration: InputDecoration(
+                  hintText: 'Search ${view.title.toLowerCase()}',
+                  prefixIcon: IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: () => findRecords(query.text),
+                  ),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      query.clear();
+                      findRecords('');
+                    },
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: FutureBuilder<Json>(
+              future: future,
+              builder: (_, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snap.hasError) {
+                  return Center(
+                    child: RetryCard(
+                      message: snap.error.toString(),
+                      retry: reload,
+                    ),
+                  );
+                }
+                return results(snap.requireData);
+              },
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  String money(Json row, String field) {
+    final amount = num.tryParse(row.label(field));
+    if (amount == null || !amount.isFinite) return '—';
+    return formatMoney(
+      amount,
+      currency: widget.access.user.object('tenant').label('currency'),
+      cents: true,
+    );
+  }
+
+  Widget results(Json data) {
+    final rows = data.rows(view.collection).toList();
+    final metric = margin ? 'branch_margin' : 'net_sales';
+    if (view == BusinessView.branches) {
+      num amount(Json row) => num.tryParse(row.label(metric)) ?? 0;
+      rows.sort((a, b) => amount(b).compareTo(amount(a)));
+    }
+    final totals = data['totals'];
+    // The ERP ends some lists with an empty cursor instead of none.
+    final cursorText = data.label('next', '');
+    final next = cursorText.isEmpty ? null : cursorText;
+    final company = widget.access.user.object('company').label('name');
+    final contextLine = [
+      company,
+      if (data['from'] != null) data.label('from'),
+      if (data['to'] != null) 'to ${data.label("to")}',
+      if (data['asOf'] != null) 'as of ${data.label("asOf")}',
+      if (view.paged && data['total'] != null) '${data.label("total")} results',
+    ].join('  ');
+    return ListView(
+      controller: scroll,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Txt(contextLine, color: context.colors.text2, size: 13),
+        const SizedBox(height: 12),
+        if (view == BusinessView.branches) ...[
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Net sales')),
+              ButtonSegment(value: true, label: Text('Margin')),
+            ],
+            selected: {margin},
+            onSelectionChanged: (set) => setState(() => margin = set.single),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (data['balanced'] == false)
+          Text(
+            'Out of balance. Review the ledger.',
+            style: TextStyle(color: context.colors.dangerInk),
+          ),
+        if (totals is Json || view == BusinessView.valuation) ...[
+          AtlasCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                if (view == BusinessView.valuation)
+                  pair('Total stock value', money(data, 'total')),
+                if (totals is Json)
+                  for (final field in switch (view) {
+                    BusinessView.branches => [
+                      metric,
+                      'waste_value',
+                      'loss_value',
+                    ],
+                    BusinessView.profit => [
+                      'revenue',
+                      'gross_profit',
+                      'net_profit',
+                    ],
+                    BusinessView.balance => [
+                      'assets',
+                      'liabilities',
+                      'equity',
+                      'difference',
+                    ],
+                    BusinessView.trial => [
+                      'debit',
+                      'credit',
+                      'closing_debit',
+                      'closing_credit',
+                    ],
+                    BusinessView.receivables => [
+                      'balance',
+                      'overdue',
+                      'unapplied',
+                    ],
+                    BusinessView.payables => ['balance', 'advances', 'grni'],
+                    BusinessView.expiry => [
+                      'value',
+                      'week_value',
+                      'expired_value',
+                    ],
+                    _ => <String>[],
+                  })
+                    if (totals[field] != null)
+                      pair(label(field), money(totals, field)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (rows.isEmpty) const Center(child: Text('No matching records')),
+        for (final row in rows) ...[
+          card(row, metric),
+          const SizedBox(height: 8),
+        ],
+        if (view.paged && (previous.isNotEmpty || next != null))
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: previous.isEmpty
+                    ? null
+                    : () {
+                        cursor = previous.removeLast();
+                        reload();
+                      },
+                child: const Text('Previous'),
+              ),
+              Text('Page ${previous.length + 1}'),
+              TextButton(
+                onPressed: next == null
+                    ? null
+                    : () {
+                        previous.add(cursor);
+                        cursor = next;
+                        reload();
+                      },
+                child: const Text('Next'),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static const labels = {
+    'not_due': 'Not due yet',
+    'current': 'Not due yet',
+    'days_1_30': '1 to 30 days late',
+    'days_31_60': '31 to 60 days late',
+    'days_61_90': '61 to 90 days late',
+    'days_over_90': 'Over 90 days late',
+    'unapplied': 'Unapplied credit',
+    'grni': 'Received, not invoiced',
+    'week_value': 'Expiring this week',
+    'waste_pct': 'Waste %',
+    'counted_cash': 'Cash counted',
+    'expected_cash': 'Cash expected',
+    'variance': 'Cash difference',
+  };
+
+  String label(String key) =>
+      labels[key] ??
+      key[0].toUpperCase() + key.substring(1).replaceAll('_', ' ');
+  Widget pair(String title, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Txt(title, color: context.colors.text2, size: 13)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Txt(value, size: 13, weight: semi, align: TextAlign.end),
+        ),
+      ],
+    ),
+  );
+
+  Widget card(Json row, String metric) {
+    final title = switch (view) {
+      BusinessView.production || BusinessView.sales => row.label('number'),
+      BusinessView.profit || BusinessView.balance => row.label('title'),
+      BusinessView.receivables => row.label('customer'),
+      BusinessView.payables => row.label('supplier'),
+      BusinessView.sessions =>
+        '${row.label("register_name")} · ${row.label("cashier")}',
+      BusinessView.pickups => row.label('customer', row.label('number')),
+      _ => row.label('name'),
+    };
+    final details = switch (view) {
+      BusinessView.branches => [
+        'till_sales',
+        'wholesale_sales',
+        'branch_cogs',
+        'branch_margin',
+        'branch_margin_pct',
+        'waste_value',
+        'loss_value',
+      ],
+      BusinessView.valuation => [
+        'lots',
+        'released_value',
+        'quarantine_value',
+        'rejected_value',
+        'reserved_value',
+      ],
+      BusinessView.trial => ['type', 'opening', 'debit', 'credit', 'closing'],
+      BusinessView.warehouses => [
+        'code',
+        'kind',
+        'active',
+        'lots',
+        'quarantined_lots',
+        'open_counts',
+      ],
+      BusinessView.products => [
+        'description',
+        'type',
+        'uom',
+        'active',
+        'reorder_level',
+        'lead_time_days',
+      ],
+      BusinessView.customers || BusinessView.suppliers => [
+        'active',
+        'email',
+        'phone',
+        'billing_address',
+        'payment_days',
+        'open_documents',
+        'open_balance',
+      ],
+      BusinessView.employees => [
+        'number',
+        'position',
+        'employment_type',
+        'status',
+      ],
+      BusinessView.production => [
+        'sku',
+        'machine',
+        'priority',
+        'due_date',
+        'quantity',
+        'good_qty',
+        'scrap_qty',
+        'uom',
+      ],
+      BusinessView.sales => [
+        'due_date',
+        'line_count',
+        'quantity',
+        'delivered',
+        'returned',
+        'uom',
+        'total',
+      ],
+      BusinessView.receivables => [
+        'not_due',
+        'days_1_30',
+        'days_31_60',
+        'days_61_90',
+        'days_over_90',
+        'unapplied',
+        'credit_limit',
+      ],
+      BusinessView.payables => [
+        'current',
+        'days_1_30',
+        'days_31_60',
+        'days_61_90',
+        'days_over_90',
+        'advances',
+        'grni',
+        'oldest_due',
+      ],
+      BusinessView.waste => [
+        'sku',
+        'waste_quantity',
+        'sold_quantity',
+        'uom',
+        'waste_pct',
+      ],
+      BusinessView.expiry => [
+        'sku',
+        'lot_number',
+        'warehouse_name',
+        'quantity',
+        'reserved',
+        'uom',
+        'expiry_date',
+        'value',
+      ],
+      BusinessView.sessions => [
+        'number',
+        'business_date',
+        'sales',
+        'total_amount',
+        'opening_float',
+        'expected_cash',
+        'counted_cash',
+        'variance',
+      ],
+      BusinessView.pickups => [
+        'number',
+        'register_name',
+        'instructions',
+        'quoted_total',
+        'paid_total',
+        'balance_due',
+        'payment_status',
+        'fulfilment_status',
+      ],
+      _ => <String>[],
+    };
+    final summary = switch (view) {
+      BusinessView.branches => money(row, metric),
+      BusinessView.valuation => money(row, 'value'),
+      BusinessView.profit || BusinessView.balance => money(row, 'total'),
+      BusinessView.trial => row.label('code'),
+      BusinessView.warehouses => row.label('factory'),
+      BusinessView.products => row.label('sku'),
+      BusinessView.customers ||
+      BusinessView.suppliers => row.label('phone', row.label('email')),
+      BusinessView.employees => row.label('department'),
+      BusinessView.production =>
+        '${row.label("product")} · ${row.label("status")}',
+      BusinessView.sales => '${row.label("customer")} · ${row.label("status")}',
+      BusinessView.receivables ||
+      BusinessView.payables => money(row, 'balance'),
+      BusinessView.waste => money(row, 'waste_value'),
+      BusinessView.expiry => switch (num.tryParse(row.label('days_left'))) {
+        null => row.label('expiry_date'),
+        < 0 => 'Expired',
+        0 => 'Expires today',
+        1 => 'Expires tomorrow',
+        final days => '$days days left',
+      },
+      BusinessView.sessions =>
+        '${row.label("status")} · ${money(row, "total_amount")}',
+      BusinessView.pickups =>
+        '${row.label("pickup_at").replaceFirst("T", " ")} · ${row["overdue"] == true ? "OVERDUE" : row.label("status")}',
+    };
+    String value(String key) {
+      if (key == 'active') return row[key] == true ? 'Yes' : 'No';
+      if (key == 'branch_margin_pct') return '${row.label(key)}%';
+      if (key.startsWith('days_') ||
+          key.endsWith('_value') ||
+          const [
+            'opening',
+            'debit',
+            'credit',
+            'closing',
+            'total',
+            'open_balance',
+            'branch_cogs',
+            'branch_margin',
+            'till_sales',
+            'wholesale_sales',
+            'value',
+            'not_due',
+            'current',
+            'unapplied',
+            'credit_limit',
+            'advances',
+            'grni',
+            'total_amount',
+            'opening_float',
+            'expected_cash',
+            'counted_cash',
+            'variance',
+            'quoted_total',
+            'paid_total',
+            'balance_due',
+          ].contains(key)) {
+        return money(row, key);
+      }
+      return row.label(key);
+    }
+
+    return AtlasCard(
+      child: ExpansionTile(
+        key: ValueKey((
+          view,
+          row['id'] ?? row['branch_id'] ?? row['key'] ?? title,
+        )),
+        title: Text(title),
+        subtitle: Text(summary),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        children: [
+          for (final field in details)
+            if (row[field] != null) pair(label(field), value(field)),
+          if (view.collection == 'sections')
+            for (final account in row.rows('rows'))
+              pair(account.label('name'), money(account, 'amount')),
+        ],
+      ),
+    );
+  }
+}

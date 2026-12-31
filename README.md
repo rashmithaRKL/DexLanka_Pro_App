@@ -1,0 +1,95 @@
+# Atlas ERP mobile
+
+Atlas is a Flutter client for the existing DexLanka ERP Java service. The phone and web app use the same workspace accounts and business records. Keep this project separate from the Java checkout. No database, API proxy, or server credentials belong in the mobile build.
+
+## Run
+
+This checkout includes the Android and iOS projects. It was tested with Flutter 3.44.4 and Dart 3.12.2.
+
+```sh
+flutter pub get
+flutter run
+```
+
+The default server is [erp.dexlanka.com](https://erp.dexlanka.com). Sign in with a workspace account. **Confirmed stock movements, receipts, count entries and approvals change the connected ERP.** Password resets and initial two-step verification enrollment must be completed on the web. The app accepts authenticator or recovery codes for enrolled accounts. Platform operators use the web console.
+
+To use a separate environment, supply the server origin without the API path.
+
+```sh
+flutter run --dart-define=ERP_ORIGIN=https://your-erp.example
+```
+
+The client appends `/api`. It allows HTTPS or HTTP on loopback for local tests. The Android emulator's loopback belongs to the emulator itself. Use an HTTPS test server for device testing.
+
+## Connected workflows
+
+| Area | Behavior |
+| --- | --- |
+| Sign-in | Spring form login, CSRF bootstrap, session cookie rotation, MFA, expiry and sign-out. Session cookies stay in memory unless you enable biometric unlock. |
+| Home | The past seven Colombo business days of net POS sales and receipt counts across accessible workspace registers, operations metrics, low stock from the server snapshot and submitted purchase orders. Pull to refresh. |
+| Sales | Search receipts by number or customer. Tap a receipt for its items, payments and returns. Cashier access follows the server's receipt restrictions. |
+| Approvals | From Home, decide supplier payments, write-offs, leave requests and timesheets. Returning or rejecting needs a reason. You cannot decide your own documents. |
+| Stock | Search lots by SKU, item or lot number. Review warehouse, quantity, reserved, available, expiry and quality status. Restricted warehouse users skip company-wide reads. |
+| Orders | Search and filter purchase orders. Review supplier, amounts, line items and submitter. Eligible approvers confirm the action before posting. A retry on the same review screen reuses the command key. |
+| Account | Choose system, light or dark appearance for this run. Switch among permitted workspaces and companies. The app clears the previous view and reloads the session profile. |
+
+The server controls module access, role permissions, company scope and the independent approval rule. Missing modules are hidden. An unavailable request displays an error and never substitutes sample records.
+
+## Reports and directories
+
+Open **Account → Reports and directories**. The available views follow the ERP plan, role and warehouse scope. All views here are read-only and use the current company. The server sets the default reporting periods. Tap a row for details.
+
+- Review customer and supplier balances by age.
+- Follow till sessions, cake and pickup orders, expiring stock and waste.
+- Compare branches by net sales or margin. Review inventory valuation by warehouse.
+- Review profit and loss, the balance sheet and trial balance. Expand a statement section for account amounts.
+- Browse warehouses and search products, suppliers, customers, employees, sales orders and manufacturing orders.
+
+## Shop and warehouse workflows
+
+- **Scan a product** in Stock using the scanner icon. Use the camera or type the barcode, including leading zeroes. Atlas asks the item catalog for the SKU, unit and base quantity. Access depends on the ERP product lookup permission.
+- **Receive goods** from an approved or partially received purchase order in Orders. Select the receiving warehouse and delivery note, enter base quantities or scan packs, and optionally enter supplier lots and expiry dates. The ERP receives stock into quarantine for inspection.
+- **Move a lot** from Stock using Transfer. Choose a destination for a single lot, save the draft, assign any required serials and post. Scan or type one serial per line. Open the warehouse icon in the header for unposted drafts.
+- **Transfer between branches** from Stock operations. Choose the branches and one item, create the draft, dispatch it, and open it at receipt. Enter shortages and damage with reasons. Receipt confirms all remaining units arrived in good condition. The ERP accounts for losses.
+- **Count stock** in Stock operations. Open a count or start a blind count. Blank entries leave quantities unchanged. Zero is a valid count. Reopen a fully entered count to submit it for review.
+- **Ask Atlas** using the sparkle icon. The existing Ask ERP service returns questions, answers, facts and source references for your role. Follow-ups include up to three earlier exchanges. The mobile assistant does not execute actions. The server controls any external model use.
+- **Biometric unlock** is optional in Account. After enrolling a strong biometric on the device, enable it while signed in. A protected session cookie can resume an unexpired session after restarting the app. Atlas checks the identity with the ERP before displaying records. It never saves passwords or verification codes. Signing out or changing company or workspace clears the saved session.
+
+### Offline entry and sync
+
+While signed in, use the download icon in a receiving or counting form to prepare a blank copy. Open it under **Stock operations → Saved work** during a connection loss. Manual entry remains available. Camera product lookup requires connectivity. Save offline to keep completed entries in device-protected storage. If you restart the app, sign in online to the original account and company before reopening work.
+
+After reconnecting, open each saved entry, review it, then choose **Sync count** or **Post receipt**. Counts use the ERP queue owner headers and line versions. A version conflict leaves the job on the device for review. The Java server does not accept goods receipts through the queue endpoint, so receipts use the normal authenticated posting route after confirmation. An interrupted send retains the same idempotency key. Retry the saved entry to reuse its original key. Discard only removes local data.
+
+The original design preview remains available through `flutter run --dart-define=ATLAS_PREVIEW=true`. It has simulated sign-in and in-memory examples.
+
+## Verify and build
+
+```sh
+tool/gates.sh
+flutter build apk --debug
+flutter build ios --simulator --debug
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`. The application IDs are `com.dexlanka.atlas_erp` on Android and `com.dexlanka.atlasErp` on iOS. Configure release signing and distribution assets before publishing. The Android template currently uses a development signing key.
+
+For an integration check, start the existing Java ERP JAR on loopback with a fresh disposable database. Run this from a temporary directory with a compatible JDK.
+
+```sh
+java -jar /path/to/ERP/services/erp-api/target/erp-api-0.1.0.jar \
+  --spring.profiles.active=demo --server.address=127.0.0.1 --server.port=18742 \
+  --app.demo.show-sample-accounts=true --app.demo.sample-accounts=admin,cakerbakers-owner
+```
+
+Wait until demo seeding finishes. In the mobile project, run `dart tool/local_smoke.dart 18742`. The script uses the local demo's published sample accounts, checks the available reports and directories on both plans and switches companies where available. Append `--approve-demo-order` once on a fresh database to approve the seeded purchase order, replay the same key and verify the final server status. Use `--approvals-demo` to decide one sample document of each kind. Use `--stock-demo` to exercise the local assistant, barcode lookup, receipt replay, conflicting counts, warehouse posting and branch dispatch and receipt. These options modify only the disposable demo. For the iOS simulator on the same Mac, `flutter run -d <simulator-id> -t tool/device_smoke.dart` uses port 18742, verifies native secure storage and barcode lookup, and displays the demo overview. Run the default entry point again to restore the hosted build. Stop the demo server after testing.
+
+## Code
+
+- `lib/main.dart` selects the connected app by default.
+- `lib/erp/core` holds the Java HTTP contract, access checks, protected device storage and shared components.
+- `lib/erp/features` holds one folder per connected area: session, home, records, sales, approvals, stock, reports and assistant.
+- `lib/theme` and `lib/widgets` provide reusable Atlas styling and components.
+- `lib/app.dart`, `lib/screens`, `lib/sheets`, `lib/data` and `lib/state` retain the design preview and its demo rules.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) lists what is built and what is missing. `.claude/` holds the project skills.
+
+Inter and JetBrains Mono (SIL Open Font License) and Material Symbols Rounded (Apache 2.0) are bundled with their licenses in `assets/fonts`.

@@ -1,0 +1,15 @@
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.DS_Store
+graphify-out/
+# Local assistant setup, as in the ERP repository
+.claude/
+# Signing material
+*.jks
+*.keystore
+key.properties
