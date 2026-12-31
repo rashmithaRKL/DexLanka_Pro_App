@@ -137,8 +137,11 @@ Future<void> both(String name) async {
   }
 }
 
-Future<void> tab(int index) =>
-    tap(find.byType(NavigationDestination).at(index));
+/// Some roles have one section and so no bar.
+Future<void> tab(int index) async {
+  final bar = find.byType(NavigationDestination);
+  if (bar.evaluate().isNotEmpty) await tap(bar.at(index));
+}
 
 Future<void> run() async {
   try {
@@ -205,6 +208,7 @@ Future<void> run() async {
 
 Future<void> menu() async {
   final entry = find.text(tr('Reports and directories'));
+  if (entry.evaluate().isEmpty) return note('hidden Reports menu');
   Future<bool> open(String title) async {
     walk
         .state<NavigatorState>(find.byType(Navigator).first)

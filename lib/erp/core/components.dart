@@ -25,9 +25,24 @@ class RetryCard extends StatelessWidget {
   final String message;
   final VoidCallback retry;
   @override
-  Widget build(BuildContext context) => DexCard(
+  Widget build(BuildContext context) => LayoutBuilder(
+    // As the whole page it stays a card at the top; in a list it is one row.
+    builder: (context, space) => space.hasBoundedHeight
+        ? Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: card(context),
+            ),
+          )
+        : card(context),
+  );
+
+  Widget card(BuildContext context) => DexCard(
     padding: const EdgeInsets.all(16),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Txt(message, color: context.colors.dangerInk),
         TextButton(onPressed: retry, child: const Words('Retry')),

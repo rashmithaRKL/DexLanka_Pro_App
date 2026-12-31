@@ -834,9 +834,9 @@ class Access {
               'PLANNER',
               'FINANCE',
             ].contains(user['role']),
-      BusinessView.sessions ||
-      BusinessView.pickups ||
-      BusinessView.tillSales => reports,
+      BusinessView.sessions || BusinessView.tillSales => reports,
+      // The ERP keeps the order monitor from finance.
+      BusinessView.pickups => reports && user['role'] != 'FINANCE',
       BusinessView.reorder => orders,
       BusinessView.inspections ||
       BusinessView.nonconformances => includes('QUALITY'),
@@ -923,7 +923,8 @@ class Access {
   bool get operates =>
       canBrowse(BusinessView.production) && _oneOf(['OPERATOR', 'PLANNER']);
   bool get mayOverrideSkill => _oneOf(['PLANNER']);
-  bool get myTime => includes('WORKFORCE');
+  bool get myTime =>
+      !scoped && includes('WORKFORCE') && user['role'] != 'CASHIER';
   bool get reports => receipts && user['role'] != 'CASHIER';
   bool mayApprove(Json order, List<Json> policies) {
     if (!orders ||

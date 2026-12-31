@@ -480,7 +480,7 @@ class _OverviewState extends State<_Overview> {
             panel(sales!, salesCard),
             const SizedBox(height: 16),
           ],
-          if (widget.access.receipts && sales == null)
+          if (widget.access.receipts && sales == null) ...[
             DexCard(
               child: ListTile(
                 leading: const IconTile(Icons.receipt_long_outlined),
@@ -489,6 +489,8 @@ class _OverviewState extends State<_Overview> {
                 onTap: () => widget.select(Section.receipts),
               ),
             ),
+            const SizedBox(height: 16),
+          ],
           if (purchasing != null) ...[
             panel(
               purchasing!,
@@ -609,7 +611,10 @@ class _OverviewState extends State<_Overview> {
   }
 
   Widget operations(Json data) {
-    final metrics = data.object('metrics');
+    // The ERP leaves these out for a cashier.
+    final metrics = data['metrics'] == null
+        ? <String, dynamic>{}
+        : data.object('metrics');
     final items = data['items'] == null ? <Json>[] : data.rows('items');
     final low = items
         .where(

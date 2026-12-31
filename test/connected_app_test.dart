@@ -149,6 +149,19 @@ class TestApi extends ErpApi {
   }
 }
 
+class CashierApi extends TestApi {
+  @override
+  Json get me => {
+    ...super.me,
+    'role': 'CASHIER',
+    'entitlements': {
+      'modules': ['POS', 'INVENTORY', 'WORKFORCE'],
+    },
+  };
+  @override
+  Future<Json> state() async => {'purchases': <Json>[]};
+}
+
 Future<void> tap(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
@@ -323,6 +336,22 @@ void main() {
     expect(access.receipts, isTrue);
     expect(access.reports, isFalse);
   });
+  testWidgets('a cashier gets a Home without company figures', (tester) async {
+    final api = CashierApi();
+    await signIn(tester, api);
+    expect(find.text('Your sales receipts'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    await tap(tester, 'Account');
+    expect(find.text('My time and leave'), findsNothing);
+  });
+
+  test('finance reads till reports but not the pickup order monitor', () {
+    Access as(String role) => Access({...TestApi().me, 'role': role});
+    expect(as('FINANCE').canBrowse(BusinessView.tillSales), isTrue);
+    expect(as('FINANCE').canBrowse(BusinessView.pickups), isFalse);
+    expect(as('SALES').canBrowse(BusinessView.pickups), isTrue);
+  });
+
   test('reject insecure remote and ambiguous API origins', () {
     for (final origin in [
       'http://erp.example',
