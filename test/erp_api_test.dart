@@ -2,9 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/core/crash.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a crash report never quotes what the server sent', () {
+    expect(crashText(const ErpError('Shown to the user')), isNull);
+    expect(
+      crashText(const FormatException('bad', '{"customer":"Perera"}')),
+      'FormatException',
+    );
+    expect(crashText(StateError('No element')), contains('No element'));
+  });
+
   late HttpServer server;
   late ErpApi api;
 

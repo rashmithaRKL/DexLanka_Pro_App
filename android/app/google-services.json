@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "397691764477",
+    "project_id": "dexlanka-pro",
+    "storage_bucket": "dexlanka-pro.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:397691764477:android:0111ed9658d2a4b29c8894",
+        "android_client_info": {
+          "package_name": "com.dexlanka.pro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOa_6uWp5XBXsRl4fu2If-yo9qOJ4INhA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

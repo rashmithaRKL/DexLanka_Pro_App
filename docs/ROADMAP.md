@@ -23,6 +23,8 @@ orders, expiring stock, waste, financial reports and directories.
   meter readings.
 - **Shop floor**: work center queues; start, pause, resume, setup done, report and finish an operation.
 - **Branch filter** on till sales, waste and expiring stock.
+- **Crash reports** from released builds to the owner's Firebase project `dexlanka-pro` (`lib/erp/core/crash.dart`). They
+  hold the kind of failure and the place in the code, never what the server sent. `tool/crash_check.dart` sends a test.
 - **Sinhala and Tamil**, chosen on the sign-in screen or in Account. `lib/erp/core/phrases.dart` holds the wording. Texts
   the ERP itself sends (its messages, account names, record notes) stay as the ERP writes them.
 
@@ -31,12 +33,11 @@ orders, expiring stock, waste, financial reports and directories.
 | Feature | What it needs |
 | --- | --- |
 | Native check of the Sinhala and Tamil wording | A speaker of each language. The ERP marks its own dictionaries the same way |
-| Push notifications | **Backend work**: the ERP has email, SMS and WhatsApp but no device registration. Also a Firebase project and an Apple push key from the owner |
+| Push notifications | **Backend work**: the ERP has email, SMS and WhatsApp but no device registration. The Firebase project exists; iPhones also need an Apple push key from the owner |
 
 ## Before a store release
 
 - The Android upload key (README, "Release signing") and an Apple developer team for iOS.
 - Camera scanning and biometrics on a physical phone.
 - A signed-in check on the hosted server by the owner.
-- Crash reporting, which needs the owner's Firebase project.
 - The owner's review of `docs/PRIVACY.md`, then a public page for it: both stores ask for a link.
