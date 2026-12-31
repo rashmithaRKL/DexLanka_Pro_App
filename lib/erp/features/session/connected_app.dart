@@ -284,6 +284,8 @@ class _SignInState extends State<_SignIn> {
         } else {
           final reply = await widget.api.login(email.text, password.text);
           if (!mounted) return;
+          // The phone's password manager reads the fields now, so before clearing.
+          TextInput.finishAutofillContext();
           password.clear();
           if (await available) {
             try {

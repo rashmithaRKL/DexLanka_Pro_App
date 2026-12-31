@@ -189,6 +189,20 @@ Future<void> signIn(WidgetTester tester, TestApi api) async {
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  testWidgets('the phone may save the password before a code is asked', (
+    tester,
+  ) async {
+    await signIn(tester, TestApi()..mfa = true);
+    expect(
+      tester.testTextInput.log.where(
+        (call) =>
+            call.method == 'TextInput.finishAutofillContext' &&
+            call.arguments == true,
+      ),
+      hasLength(1),
+    );
+  });
+
   testWidgets(
     'MFA, sales totals, low stock drill down, pagination and logout',
     (tester) async {
