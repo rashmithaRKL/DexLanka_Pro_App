@@ -110,6 +110,42 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
     }
   }
 
+  Future<void> cancel(Json row) async {
+    final id = row['id'];
+    if (posting != null || id is! String) return;
+    if (!await confirm(
+          context,
+          'Cancel ${title(row)}?',
+          'This closes the ${kind.singular} for good. A new one is needed to continue.',
+          'Cancel it',
+        ) ||
+        !mounted) {
+      return;
+    }
+    setState(() {
+      posting = id;
+      error = null;
+    });
+    try {
+      await widget.api.cancelDocument(
+        kind,
+        id,
+        keys.forBody('$id/cancel', const {}),
+      );
+      keys = CommandKeys();
+      if (mounted) notifyUser(context, '${title(row)}: cancelled');
+    } on ErpError catch (e) {
+      error = e.status == null || e.status! >= 500
+          ? 'The decision could not be confirmed. Check the list before retrying.'
+          : e.message;
+    } finally {
+      if (mounted) {
+        posting = null;
+        reload();
+      }
+    }
+  }
+
   String money(Json row) => formatMoney(
     row.number('amount'),
     currency: widget.access.user.object('tenant').label('currency'),
@@ -265,6 +301,14 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
                     ),
                   ),
                 ],
+              ),
+            if (kind.cancel != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: posting == null ? () => cancel(row) : null,
+                  child: Words('Cancel this ${kind.singular}'),
+                ),
               ),
           ],
         ),

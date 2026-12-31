@@ -310,7 +310,10 @@ class ErpApi {
   }) => _send(
     view.path,
     query: {
-      if (openOnly) 'status': ?view.open,
+      if (view == BusinessView.plans)
+        'active': openOnly ? 'true' : 'all'
+      else if (openOnly)
+        'status': ?view.open,
       if (branch != null)
         if (view == BusinessView.tillSales)
           'branchId': branch.label('id')
@@ -385,6 +388,42 @@ class ErpApi {
     body,
     key,
   );
+
+  /// Replaces a closed event by a corrected one, or withdraws it.
+  Future<Json> correctDowntime(String id, Json body, String key) => _command(
+    'maintenance/downtime/${Uri.encodeComponent(id)}/correct',
+    body,
+    key,
+  );
+  Future<Json> plan(String id) =>
+      _send('maintenance/plans/${Uri.encodeComponent(id)}');
+  Future<Json> savePlan(String? id, Json body, String key) => _command(
+    id == null
+        ? 'maintenance/plans'
+        : 'maintenance/plans/${Uri.encodeComponent(id)}',
+    body,
+    key,
+  );
+
+  /// Creates the work orders of plans due in the next [days].
+  Future<Json> generateWork(int days, String key) async {
+    final result = await _post('maintenance/plans/generate', {
+      'horizonDays': days,
+    }, key: key);
+    result.rows('created');
+    return result;
+  }
+
+  Future<Json> readMeter(String machineId, Json body, String key) async {
+    final result = await _post(
+      'maintenance/machines/${Uri.encodeComponent(machineId)}/meter',
+      body,
+      key: key,
+    );
+    if (result['machineId'] != machineId) throw invalidReply;
+    return result;
+  }
+
   Future<Json> workCenters() => _send('operations/work-centers');
   Future<Json> workQueue(String machineId) =>
       _send('operations/queue', query: {'machineId': machineId, 'limit': '50'});
@@ -552,6 +591,16 @@ class ErpApi {
     }
   }
 
+  /// Closes a waiting document for good.
+  Future<void> cancelDocument(ApprovalKind kind, String id, String key) async {
+    final result = await _post(
+      '${kind.command}/${Uri.encodeComponent(id)}/${kind.cancel!}',
+      {},
+      key: key,
+    );
+    if (result['status'] != 'CANCELLED') throw invalidReply;
+  }
+
   Future<Json> policies() => _send('approval-policies');
   Future<void> approve(String id, String key) async {
     final result = await _post(
@@ -597,6 +646,7 @@ enum ApprovalKind {
     document: 'STOCK_ADJUSTMENT',
     waiting: 'APPROVAL_REQUIRED',
     decline: null,
+    cancel: 'cancel',
     effect: 'Approving changes the stock and posts its value to the ledger.',
   ),
   production(
@@ -608,6 +658,7 @@ enum ApprovalKind {
     approval: 'actions/approve',
     waiting: 'DRAFT',
     decline: null,
+    cancel: 'actions/cancel',
     effect: 'Approving lets the factory reserve materials for this order.',
   ),
   leave(
@@ -637,11 +688,15 @@ enum ApprovalKind {
     this.commandPath,
     this.approval = 'approve',
     this.effect = 'Approving posts this to the ledger.',
+    this.cancel,
   });
   final String title, singular, path, declined, approval, effect;
 
   /// [decline] is null when the ERP has no way to send the document back.
   final String? document, waiting, commandPath, decline;
+
+  /// The step that cancels the document, open to everyone who sees the list.
+  final String? cancel;
   String get command => commandPath ?? path;
 }
 
@@ -759,6 +814,14 @@ enum BusinessView {
     paged: true,
     searchable: false,
   ),
+  plans(
+    'Maintenance plans',
+    'maintenance/plans',
+    'items',
+    paged: true,
+    searchable: false,
+  ),
+  machines('Machines and meters', 'maintenance/machines', 'items'),
   production(
     'Manufacturing orders',
     'manufacturing/orders',
@@ -786,6 +849,7 @@ enum BusinessView {
   String? get open => switch (this) {
     inspections => 'PENDING',
     nonconformances || maintenance || downtime => 'OPEN',
+    plans => 'ACTIVE',
     _ => null,
   };
 
@@ -840,7 +904,10 @@ class Access {
       BusinessView.reorder => orders,
       BusinessView.inspections ||
       BusinessView.nonconformances => includes('QUALITY'),
-      BusinessView.maintenance || BusinessView.downtime =>
+      BusinessView.maintenance ||
+      BusinessView.downtime ||
+      BusinessView.plans ||
+      BusinessView.machines =>
         includes('MAINTENANCE') &&
             const [
               'ADMIN',

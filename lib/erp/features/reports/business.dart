@@ -5,6 +5,7 @@ import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/language.dart';
 import '../../core/components.dart';
+import '../maintenance/plan.dart';
 import '../maintenance/report_problem.dart';
 import '../maintenance/work_order.dart';
 import '../production/shop_floor.dart';
@@ -48,7 +49,9 @@ class BusinessMenu extends StatelessWidget {
         BusinessView.inspections,
         BusinessView.nonconformances,
         BusinessView.maintenance,
+        BusinessView.plans,
         BusinessView.downtime,
+        BusinessView.machines,
       ],
       'People and partners': [
         BusinessView.customers,
@@ -190,6 +193,135 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     );
   }
 
+  Future<void> correctDowntime(Json row) async {
+    final id = row['id'];
+    if (id is! String) return;
+    final answers = await askFor(
+      context,
+      'Correct this downtime',
+      'The corrected record replaces ${row.label("number")}. Both stay in the history.',
+      [
+        Ask(
+          'Reason',
+          required: true,
+          options: downtimeReasons,
+          initial: row.label('reason', ''),
+        ),
+        Ask(
+          'Start',
+          required: true,
+          moment: true,
+          past: true,
+          initial: row.label('started_at', ''),
+        ),
+        Ask(
+          'End',
+          required: true,
+          moment: true,
+          past: true,
+          initial: row.label('ended_at', ''),
+        ),
+        const Ask(
+          'What happened',
+          required: true,
+          initial: 'keep',
+          options: {
+            'keep': 'The machine did stop',
+            'withdraw': 'It never stopped, withdraw it',
+          },
+        ),
+        const Ask('Why it is corrected', required: true),
+      ],
+      'Save correction',
+      check: (a) => DateTime.parse(a[2]).isAfter(DateTime.parse(a[1]))
+          ? null
+          : 'The end must be after the start.',
+    );
+    if (answers == null || !mounted) return;
+    final body = {
+      'reason': answers[0],
+      // Another reason brings its own default for planned time.
+      if (answers[0] == row['reason'] && row['planned'] is bool)
+        'planned': row['planned'],
+      'startedAt': answers[1],
+      'endedAt': answers[2],
+      'withdraw': answers[3] == 'withdraw',
+      'correctionReason': answers[4],
+    };
+    await send(
+      'correct/$id',
+      body,
+      (key) => widget.api.correctDowntime(id, body, key),
+      'Downtime corrected',
+    );
+  }
+
+  Future<void> readMeter(Json row) async {
+    final id = row['id'];
+    if (id is! String) return;
+    final answers = await askFor(
+      context,
+      'Meter reading',
+      '${row.label("code")} · ${row.label("name")}\nThe run hours cannot be lower than the last reading.',
+      const [
+        Ask('Run hours', required: true, number: true),
+        Ask('Notes (optional)'),
+      ],
+      'Save reading',
+    );
+    if (answers == null || !mounted) return;
+    final body = {'reading': num.parse(answers[0]), 'notes': answers[1]};
+    final result = await send(
+      'meter/$id',
+      body,
+      (key) => widget.api.readMeter(id, body, key),
+      null,
+    );
+    if (result == null || !mounted) return;
+    final due = result['plansDue'];
+    notifyUser(
+      context,
+      due is List && due.isNotEmpty
+          ? 'Reading saved. Service is now due: ${due.join(", ")}'
+          : 'Reading saved',
+    );
+  }
+
+  Future<void> generateWork() async {
+    final answers = await askFor(
+      context,
+      'Create due work?',
+      'Creates a scheduled work order for each active plan that is due and has none open.',
+      const [
+        Ask(
+          'Due within',
+          required: true,
+          initial: '7',
+          options: {
+            '0': 'Today or overdue',
+            '7': 'The next 7 days',
+            '31': 'The next 31 days',
+          },
+        ),
+      ],
+      'Create work',
+    );
+    if (answers == null || !mounted) return;
+    final days = int.parse(answers.single);
+    final result = await send(
+      'generate',
+      {'horizonDays': days},
+      (key) => widget.api.generateWork(days, key),
+      null,
+    );
+    if (result != null && mounted) {
+      notifyUser(
+        context,
+        'Work orders created: ${result.rows("created").length}',
+      );
+    }
+  }
+
   /// The step this role can take on a listed record.
   (String, VoidCallback)? action(Json row, String asOf) {
     final access = widget.access;
@@ -211,6 +343,21 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
               row['status'] == 'OPEN' &&
               row['work_order_id'] == null =>
         ('Close downtime', () => closeDowntime(row)),
+      BusinessView.downtime
+          when access.plansRepairs && row['status'] == 'CLOSED' =>
+        ('Correct downtime', () => correctDowntime(row)),
+      BusinessView.plans when access.plansRepairs => (
+        'Change plan',
+        () => show(PlanPage(widget.api, id: id)),
+      ),
+      BusinessView.plans when row['open_order_id'] is String => (
+        'Open work',
+        () => show(WorkOrderPage(widget.api, access, row['open_order_id'])),
+      ),
+      BusinessView.machines when access.reportsProblems => (
+        'Record meter reading',
+        () => readMeter(row),
+      ),
       BusinessView.sessions => (
         'Open details',
         () => show(TillSessionPage(widget.api, access.user, id)),
@@ -311,6 +458,12 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     appBar: AppBar(
       title: Words(view.title),
       actions: [
+        if (view == BusinessView.plans && widget.access.plansRepairs)
+          IconButton(
+            onPressed: posting ? null : generateWork,
+            icon: const Icon(Icons.playlist_add_check),
+            tooltip: tr('Create due work'),
+          ),
         IconButton(
           onPressed: reload,
           icon: const Icon(Icons.refresh),
@@ -319,11 +472,17 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
       ],
     ),
     floatingActionButton:
-        widget.access.reportsProblems &&
-            const [
-              BusinessView.maintenance,
-              BusinessView.downtime,
-            ].contains(view)
+        view == BusinessView.plans && widget.access.plansRepairs
+        ? FloatingActionButton.extended(
+            onPressed: () => show(PlanPage(widget.api)),
+            icon: const Icon(Icons.add),
+            label: const Words('New plan'),
+          )
+        : widget.access.reportsProblems &&
+              const [
+                BusinessView.maintenance,
+                BusinessView.downtime,
+              ].contains(view)
         ? FloatingActionButton.extended(
             onPressed: () => show(
               ReportProblemPage(
@@ -365,9 +524,14 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Words('Open')),
-                  ButtonSegment(value: false, label: Words('All')),
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    label: Words(
+                      view == BusinessView.plans ? 'Active' : 'Open',
+                    ),
+                  ),
+                  const ButtonSegment(value: false, label: Words('All')),
                 ],
                 selected: {openOnly},
                 onSelectionChanged: (set) {
@@ -619,6 +783,17 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
     'raised_by': 'Raised by',
     'reported_by_name': 'Reported by',
     'minutes': 'Minutes down',
+    'interval_days': 'Days between services',
+    'interval_hours': 'Run hours between services',
+    'meter_reading': 'Meter reading',
+    'last_completed_at': 'Last done',
+    'open_order': 'Open work order',
+    'open_orders': 'Open work orders',
+    'next_pm_due': 'Next service',
+    'overdue_plans': 'Overdue plans',
+    'open_downtime_reason': 'Stopped for',
+    'down_since': 'Stopped since',
+    'corrects': 'Corrects',
   };
 
   String label(String key) =>
@@ -648,7 +823,7 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
         '${row.label("business_date")} · ${row.label("register_code")}',
       BusinessView.reorder => row.label('supplier', 'No supplier set'),
       BusinessView.inspections => row.label('item'),
-      BusinessView.maintenance => row.label('title'),
+      BusinessView.maintenance || BusinessView.plans => row.label('title'),
       BusinessView.profit || BusinessView.balance => row.label('title'),
       BusinessView.receivables => row.label('customer'),
       BusinessView.payables => row.label('supplier'),
@@ -825,7 +1000,29 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
         'minutes',
         'work_order',
         'reported_by_name',
+        'corrects',
         'notes',
+      ],
+      BusinessView.plans => [
+        'number',
+        'next_due_date',
+        'interval_days',
+        'interval_hours',
+        'meter_reading',
+        'estimated_hours',
+        'priority',
+        'last_completed_at',
+        'open_order',
+        'description',
+      ],
+      BusinessView.machines => [
+        'code',
+        'kind',
+        'open_downtime_reason',
+        'down_since',
+        'open_orders',
+        'next_pm_due',
+        'overdue_plans',
       ],
       _ => <String>[],
     };
@@ -863,12 +1060,18 @@ class _BusinessPageState extends State<BusinessPage> with Commands {
         '${row.label("machine")} · ${row.label("status").replaceAll("_", " ")}',
       BusinessView.downtime =>
         '${row.label("machine")} · ${row.label("status")} · ${clockText(row.label("started_at"))}',
+      BusinessView.plans =>
+        '${row.label("machine")} · ${row.label("due_state")} · ${row.label("next_due_date")}',
+      BusinessView.machines => row.label('status'),
       BusinessView.sessions =>
         '${row.label("status")} · ${money(row, "total_amount")}',
       BusinessView.pickups =>
         '${row.label("pickup_at").replaceFirst("T", " ")} · ${row["overdue"] == true ? "OVERDUE" : row.label("status")}',
     };
     String value(String key) {
+      if (const ['last_completed_at', 'down_since'].contains(key)) {
+        return clockText(row.label(key));
+      }
       if (key == 'active') return row[key] == true ? 'Yes' : 'No';
       if (key == 'branch_margin_pct') return '${row.label(key)}%';
       if (key.startsWith('days_') ||

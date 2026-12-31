@@ -219,6 +219,7 @@ class Ask {
     this.max = 400,
     this.options,
     this.moment = false,
+    this.past = false,
   });
   final String label, initial;
   final bool required, number;
@@ -229,6 +230,9 @@ class Ask {
 
   /// A date and time in the ERP's time zone, answered as an ISO time.
   final bool moment;
+
+  /// A [moment] that has already happened.
+  final bool past;
 }
 
 /// Asks for a few values. Pops the trimmed answers, or null when cancelled.
@@ -275,10 +279,12 @@ class _AskDialogState extends State<_AskDialog> {
     final today = DateTime(now.year, now.month, now.day);
     final day = await showDatePicker(
       context: context,
-      firstDate: start.isBefore(today)
+      firstDate: widget.fields[i].past
+          ? DateTime(start.year - 1, start.month, start.day)
+          : start.isBefore(today)
           ? DateTime(start.year, start.month, start.day)
           : today,
-      lastDate: DateTime(now.year + 2, 12, 31),
+      lastDate: widget.fields[i].past ? today : DateTime(now.year + 2, 12, 31),
       initialDate: DateTime(start.year, start.month, start.day),
     );
     if (day == null || !mounted) return;

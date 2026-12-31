@@ -10,6 +10,7 @@ and receive), transfers, stock counts, offline entry, Ask DexLanka, customer and
 orders, expiring stock, waste, financial reports and directories.
 
 - **Approvals**: supplier payments, write-offs, journals, stock adjustments, manufacturing orders, leave, timesheets.
+  Waiting stock adjustments and draft manufacturing orders can also be cancelled for good; the ERP has no return step.
 - **Needs attention**: the groups of the web bell, with counts. The web also lists each record behind a group.
 - **Date filters** on till sales, branches, profit and loss, trial balance, balance sheet, balances owed and waste.
 - **Detail pages** for sales orders, manufacturing orders, products, customers and suppliers.
@@ -18,7 +19,8 @@ orders, expiring stock, waste, financial reports and directories.
 - **Purchase orders**: draft from a reorder suggestion, then submit for approval.
 - **Quality**: inspection results with the readings of the inspection plan. Quality problems are read-only.
 - **Maintenance**: request a repair, approve, schedule with a technician, start, checklist with notes, spare parts,
-  hours, complete, cancel; report and close downtime.
+  hours, complete, cancel; report, close and correct downtime; maintenance plans, the work orders they make due, and
+  meter readings.
 - **Shop floor**: work center queues; start, pause, resume, setup done, report and finish an operation.
 - **Branch filter** on till sales, waste and expiring stock.
 - **Sinhala and Tamil**, chosen on the sign-in screen or in Account. `lib/erp/core/phrases.dart` holds the wording. Texts
@@ -29,8 +31,6 @@ orders, expiring stock, waste, financial reports and directories.
 | Feature | What it needs |
 | --- | --- |
 | Native check of the Sinhala and Tamil wording | A speaker of each language. The ERP marks its own dictionaries the same way |
-| Return or cancel stock adjustments and manufacturing orders from Approvals | No return step on the server; cancelling is final and stays on the web |
-| Preventive maintenance plans, meter readings and downtime corrections | Ready on the server; done on the web today |
 | Push notifications | **Backend work**: the ERP has email, SMS and WhatsApp but no device registration. Also a Firebase project and an Apple push key from the owner |
 
 ## Before a store release
@@ -38,4 +38,5 @@ orders, expiring stock, waste, financial reports and directories.
 - The Android upload key (README, "Release signing") and an Apple developer team for iOS.
 - Camera scanning and biometrics on a physical phone.
 - A signed-in check on the hosted server by the owner.
-- Crash reporting and a privacy statement for camera and biometric use.
+- Crash reporting, which needs the owner's Firebase project.
+- The owner's review of `docs/PRIVACY.md`, then a public page for it: both stores ask for a link.

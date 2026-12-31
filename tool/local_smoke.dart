@@ -513,6 +513,8 @@ Future<void> workDemo(ErpApi api) async {
   }, commandKey());
   check(closed['status'] == 'CLOSED', 'Downtime');
 
+  await plansDemo(api, machine, closed['id']);
+
   // A free work center with a ready operation, planned there or as an alternate.
   for (final center in (await api.workCenters()).rows('items')) {
     if (center['status'] != 'IDLE') continue;
@@ -565,6 +567,73 @@ Future<void> workDemo(ErpApi api) async {
     return;
   }
   throw StateError('No free work center with a ready operation');
+}
+
+Future<void> plansDemo(ErpApi api, String machine, String stop) async {
+  final corrected = await api.correctDowntime(stop, {
+    'reason': 'CHANGEOVER',
+    'startedAt': '2026-01-05T08:00:00+05:30',
+    'endedAt': '2026-01-05T09:00:00+05:30',
+    'withdraw': false,
+    'correctionReason': 'Smoke correction',
+  }, commandKey());
+  check(corrected['corrects_id'] == stop, 'Downtime correction');
+
+  final today = DateTime.now()
+      .toUtc()
+      .add(const Duration(hours: 5, minutes: 30))
+      .toIso8601String()
+      .split('T')
+      .first;
+  final plan = {
+    'title': 'Smoke plan',
+    'description': '',
+    'checklist': ['Grease', 'Clean'],
+    'intervalDays': 30,
+    'intervalHours': 100,
+    'nextDueDate': today,
+    'priority': 'NORMAL',
+  };
+  final key = commandKey();
+  final saved = await api.savePlan(null, {'machineId': machine, ...plan}, key);
+  final again = await api.savePlan(null, {'machineId': machine, ...plan}, key);
+  check(saved['id'] == again['id'], 'Plan replay');
+  final id = saved['id'] as String;
+  final read = (await api.plan(id)).object('plan');
+  check((read['checklist'] as List).length == 2, 'Plan checklist');
+  final reading = await api.readMeter(machine, {
+    'reading': 900000,
+    'notes': 'Smoke',
+  }, commandKey());
+  check(reading['plansDue'] is List, 'Meter reading');
+  try {
+    await api.readMeter(machine, {'reading': 1, 'notes': ''}, commandKey());
+    throw StateError('The run-hour meter went backwards');
+  } on ErpError catch (e) {
+    check(e.status == 409, 'Meter order');
+  }
+  final made = (await api.generateWork(0, commandKey())).rows('created');
+  check(made.isNotEmpty, 'Generated work');
+  check(
+    (await api.plan(id)).rows('orders').isNotEmpty,
+    'Work order of the plan',
+  );
+  await api.savePlan(id, {...plan, 'active': false}, commandKey());
+  final shown = (await api.browse(
+    BusinessView.plans,
+    openOnly: true,
+  )).rows('items');
+  check(shown.every((row) => row['id'] != id), 'Inactive plan');
+
+  for (final kind in [ApprovalKind.adjustment, ApprovalKind.production]) {
+    final waiting = (await api.pending(kind)).rows('items');
+    check(waiting.isNotEmpty, 'A waiting ${kind.singular}');
+    final target = waiting.first['id'] as String;
+    await api.cancelDocument(kind, target, commandKey());
+    final left = (await api.pending(kind)).rows('items');
+    check(left.every((row) => row['id'] != target), 'Cancel ${kind.singular}');
+  }
+  stdout.writeln('Plans, meters, corrections and cancelling passed');
 }
 
 Future<void> draftDemo(ErpApi api, Json line) async {

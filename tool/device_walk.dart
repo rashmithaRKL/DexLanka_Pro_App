@@ -252,6 +252,9 @@ Future<void> menu() async {
         'Create draft order',
         'Request a repair',
         'Report downtime',
+        'Change plan',
+        'New plan',
+        'Record meter reading',
       ]) {
         final button = find.text(tr(label));
         if (button.evaluate().isEmpty) continue;

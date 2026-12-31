@@ -1,5 +1,7 @@
 import 'package:dexlanka_pro/erp/core/api.dart';
+import 'package:dexlanka_pro/erp/features/approvals/approvals.dart';
 import 'package:dexlanka_pro/erp/features/home/attention.dart';
+import 'package:dexlanka_pro/erp/features/maintenance/plan.dart';
 import 'package:dexlanka_pro/erp/features/maintenance/work_order.dart';
 import 'package:dexlanka_pro/erp/features/production/shop_floor.dart';
 import 'package:dexlanka_pro/erp/features/purchasing/draft_order.dart';
@@ -47,6 +49,65 @@ class WorkApi extends TestApi {
       {'id': 'p2', 'name': 'Motor', 'available': 0, 'uom': 'pcs'},
     ],
   };
+  List<Json> listed = [];
+  @override
+  Future<Json> machines() async => {
+    'items': [
+      {'id': 'm1', 'code': 'IM-01', 'name': 'Moulder', 'status': 'RUNNING'},
+    ],
+  };
+  @override
+  Future<Json> plan(String id) async => {
+    'plan': {
+      'id': id,
+      'number': 'PM-1',
+      'machine': 'IM-01',
+      'title': 'Monthly service',
+      'checklist': ['Grease', 'Clean'],
+      'interval_days': 30,
+      'interval_hours': 250.5,
+      'estimated_hours': 2,
+      'priority': 'HIGH',
+      'next_due_date': '2030-02-01',
+      'active': true,
+    },
+  };
+  @override
+  Future<Json> savePlan(String? id, Json body, String key) =>
+      _reply('plan/$id', body, key);
+  @override
+  Future<Json> correctDowntime(String id, Json body, String key) =>
+      _reply('correct/$id', body, key);
+  @override
+  Future<Json> readMeter(String machineId, Json body, String key) async {
+    await _reply('meter/$machineId', body, key);
+    return {
+      'machineId': machineId,
+      'plansDue': ['PM-1'],
+    };
+  }
+
+  @override
+  Future<Json> generateWork(int days, String key) async {
+    await _reply('generate', {'days': days}, key);
+    return {
+      'created': [<String, dynamic>{}],
+    };
+  }
+
+  @override
+  Future<Json> pending(ApprovalKind kind) async => {
+    'items': [
+      if (kind == ApprovalKind.production)
+        {'id': 'o1', 'number': 'MO-1', 'created_by': me['id']},
+    ],
+  };
+  @override
+  Future<Json> policies() async => {'items': <Json>[]};
+  @override
+  Future<void> cancelDocument(ApprovalKind kind, String id, String key) =>
+      _reply('${kind.name}/$id', const {}, key);
+
   @override
   Future<Json> operate(String id, String action, Json body, String key) =>
       _reply(action, body, key);
@@ -128,7 +189,7 @@ class WorkApi extends TestApi {
   }) async {
     seenBranch = branch;
     onlyOpen = openOnly;
-    return {view.collection: <Json>[]};
+    return {view.collection: listed};
   }
 }
 
@@ -291,6 +352,121 @@ void main() {
     await accept(tester, 'Return');
     expect(api.sent.last.$1, 'parts/m1/return');
     expect(api.sent.last.$2, {'quantity': 1, 'notes': ''});
+  });
+
+  testWidgets('a planner adds a maintenance plan and changes one', (
+    tester,
+  ) async {
+    tall(tester);
+    final api = WorkApi();
+    await show(tester, PlanPage(api));
+    await tap(tester, 'Save plan');
+    expect(find.text('Choose a machine.'), findsOneWidget);
+    expect(api.sent, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+
+    await show(tester, PlanPage(api, id: 'p1'));
+    await type(tester, 'Checklist', 'Grease\n\n Clean filter ');
+    await tap(tester, 'Active');
+    await tap(tester, 'Save plan');
+    expect(api.sent.single.$1, 'plan/p1');
+    expect(api.sent.single.$2, {
+      'title': 'Monthly service',
+      'description': '',
+      'checklist': ['Grease', 'Clean filter'],
+      'intervalDays': 30,
+      'intervalHours': 250.5,
+      'estimatedHours': 2,
+      'nextDueDate': '2030-02-01',
+      'priority': 'HIGH',
+      'active': false,
+    });
+  });
+
+  testWidgets('due plans become work orders', (tester) async {
+    final api = WorkApi();
+    await show(tester, BusinessPage(api, factory(api), BusinessView.plans));
+    expect(api.onlyOpen, isTrue);
+    await tester.tap(find.byTooltip('Create due work'));
+    await tester.pumpAndSettle();
+    await accept(tester, 'Create work');
+    expect(api.sent.single.$2, {'days': 7});
+    expect(find.text('Work orders created: 1'), findsOneWidget);
+  });
+
+  testWidgets('a planner corrects closed downtime, others cannot', (
+    tester,
+  ) async {
+    tall(tester);
+    final api = WorkApi()
+      ..listed = [
+        {
+          'id': 'd1',
+          'number': 'DT-1',
+          'machine': 'IM-01',
+          'status': 'CLOSED',
+          'reason': 'BREAKDOWN',
+          'planned': false,
+          'started_at': '2026-12-01T02:00:00Z',
+          'ended_at': '2026-12-01T03:00:00Z',
+        },
+      ];
+    await show(tester, BusinessPage(api, factory(api), BusinessView.downtime));
+    await tap(tester, 'DT-1');
+    await tap(tester, 'Correct downtime');
+    await accept(tester, 'Save correction');
+    expect(find.textContaining('Fill in'), findsOneWidget);
+    await type(tester, 'Why it is corrected', 'Wrong machine stop');
+    await accept(tester, 'Save correction');
+    expect(api.sent.single.$1, 'correct/d1');
+    expect(api.sent.single.$2, {
+      'reason': 'BREAKDOWN',
+      'planned': false,
+      'startedAt': '2026-12-01T02:00:00Z',
+      'endedAt': '2026-12-01T03:00:00Z',
+      'withdraw': false,
+      'correctionReason': 'Wrong machine stop',
+    });
+
+    await tester.pumpWidget(const SizedBox());
+    await show(
+      tester,
+      BusinessPage(api, factory(api, 'OPERATOR'), BusinessView.downtime),
+    );
+    await tap(tester, 'DT-1');
+    expect(find.text('Correct downtime'), findsNothing);
+  });
+
+  testWidgets('a meter reading says which service it makes due', (
+    tester,
+  ) async {
+    final api = WorkApi()
+      ..listed = [
+        {'id': 'm1', 'code': 'IM-01', 'name': 'Moulder', 'status': 'RUNNING'},
+      ];
+    await show(
+      tester,
+      BusinessPage(api, factory(api, 'OPERATOR'), BusinessView.machines),
+    );
+    await tap(tester, 'Moulder');
+    await tap(tester, 'Record meter reading');
+    await type(tester, 'Run hours', '1250.5');
+    await accept(tester, 'Save reading');
+    expect(api.sent.single.$1, 'meter/m1');
+    expect(api.sent.single.$2, {'reading': 1250.5, 'notes': ''});
+    expect(find.textContaining('PM-1'), findsOneWidget);
+  });
+
+  testWidgets('the creator may cancel a waiting order but not approve it', (
+    tester,
+  ) async {
+    tall(tester);
+    final api = WorkApi();
+    await show(tester, ApprovalsPage(api, factory(api, 'PLANNER')));
+    expect(find.text('Approve'), findsNothing);
+    await tap(tester, 'Cancel this manufacturing order');
+    await accept(tester, 'Cancel it');
+    expect(api.sent.single.$1, 'production/o1');
   });
 
   testWidgets('a requester cannot approve their own maintenance work', (
