@@ -213,6 +213,14 @@ void main() {
       expect(find.text('APPROVED'), findsOneWidget);
     },
   );
+  testWidgets('Back returns to Home before leaving the app', (tester) async {
+    await signIn(tester, TestApi());
+    await tap(tester, 'Stock');
+    expect(find.text('Overview'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Overview'), findsOneWidget);
+  });
   testWidgets(
     'scope changes replace the workspace and expiry clears a detail route',
     (tester) async {

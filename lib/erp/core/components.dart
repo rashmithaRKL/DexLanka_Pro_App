@@ -178,7 +178,7 @@ class InfoPair extends StatelessWidget {
           child: Txt(title, color: strong ? null : context.colors.text2),
         ),
         const SizedBox(width: 10),
-        Flexible(
+        Expanded(
           child: Txt(
             value,
             weight: strong ? bold : semi,

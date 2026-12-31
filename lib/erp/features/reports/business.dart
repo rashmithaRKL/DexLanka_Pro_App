@@ -662,7 +662,7 @@ class _BusinessPageState extends State<BusinessPage> {
       },
       BusinessView.tillSales => money(row, 'net_sales'),
       BusinessView.reorder =>
-        '${row.label("line_count")} items · ${money(row, "estimated_value")}',
+        '${row.label("line_count")} ${row["line_count"] == 1 ? "item" : "items"} · ${money(row, "estimated_value")}',
       BusinessView.inspections =>
         '${row.label("type")} · ${row.label("status")}',
       BusinessView.nonconformances =>

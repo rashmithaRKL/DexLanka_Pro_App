@@ -19,7 +19,14 @@ const invalidReply = ErpError(
 
 extension Fields on Json {
   String label(String name, [String fallback = '—']) {
-    final value = this[name]?.toString().trim();
+    final raw = this[name];
+    // Whole quantities arrive as 2000.0.
+    final value =
+        (raw is double && raw == raw.truncateToDouble() && raw.abs() < 1e15
+                ? raw.toInt()
+                : raw)
+            ?.toString()
+            .trim();
     return value == null || value.isEmpty ? fallback : value;
   }
 

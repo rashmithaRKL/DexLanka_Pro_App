@@ -63,115 +63,128 @@ class _WorkspaceState extends State<Workspace> {
     final company = me.object('company');
     final tenant = me.object('tenant');
     final c = context.colors;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: c.bg,
-        centerTitle: false,
-        titleSpacing: 18,
-        actions: [
-          if (access.assistant)
-            IconButton(
-              tooltip: 'Ask DexLanka',
-              icon: const Icon(Icons.auto_awesome_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => AssistantPage(widget.api)),
-              ),
-            ),
-          if (access.canCount || access.branchTransfers || access.canReceive)
-            IconButton(
-              tooltip: 'Stock operations',
-              icon: const Icon(Icons.warehouse_outlined),
-              onPressed: () async {
-                await Navigator.push(
+    // Android Back returns to the first tab before it leaves the app.
+    return PopScope(
+      canPop: selected == sections.first,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) select(sections.first);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: c.bg,
+          centerTitle: false,
+          titleSpacing: 18,
+          actions: [
+            if (access.assistant)
+              IconButton(
+                tooltip: 'Ask DexLanka',
+                icon: const Icon(Icons.auto_awesome_outlined),
+                onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => StockWork(widget.api, me)),
-                );
-                if (mounted) setState(() => revision++);
-              },
-            ),
-        ],
-        title: InkWell(
-          onTap: () => select(Section.account),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.hero,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Txt(
-                  'D',
-                  color: Colors.white,
-                  size: 19,
-                  weight: bold,
+                  MaterialPageRoute(builder: (_) => AssistantPage(widget.api)),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Txt.eyebrow(tenant.label('name'), color: c.text2, size: 10),
-                    Txt(
-                      company.label('name'),
-                      size: 16,
-                      weight: semi,
-                      maxLines: 1,
+            if (access.canCount || access.branchTransfers || access.canReceive)
+              IconButton(
+                tooltip: 'Stock operations',
+                icon: const Icon(Icons.warehouse_outlined),
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StockWork(widget.api, me),
                     ),
-                  ],
-                ),
+                  );
+                  if (mounted) setState(() => revision++);
+                },
               ),
-              const Icon(Icons.unfold_more, size: 20),
-            ],
-          ),
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: switch (selected) {
-              Section.overview => _Overview(
-                key: ValueKey(revision),
-                api: widget.api,
-                access: access,
-                select: select,
-              ),
-              Section.account => account(),
-              _ => Records(
-                key: ValueKey((selected, revision)),
-                section: selected,
-                api: widget.api,
-                user: me,
-                initialSearch: search,
-                pending: pending,
-              ),
-            },
-          ),
-        ),
-      ),
-      bottomNavigationBar: sections.length < 2
-          ? null
-          : NavigationBar(
-              height: 70,
-              backgroundColor: c.surface,
-              indicatorColor: c.accentTint,
-              selectedIndex: sections.indexOf(selected),
-              onDestinationSelected: (index) => select(sections[index]),
-              destinations: [
-                for (final section in sections)
-                  NavigationDestination(
-                    icon: Icon(section.icon, color: c.text2),
-                    selectedIcon: Icon(section.icon, color: c.accentInk),
-                    label: section.title,
+          ],
+          title: InkWell(
+            onTap: () => select(Section.account),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.hero,
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: const Txt(
+                    'D',
+                    color: Colors.white,
+                    size: 19,
+                    weight: bold,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.eyebrow(
+                        tenant.label('name'),
+                        color: c.text2,
+                        size: 10,
+                      ),
+                      Txt(
+                        company.label('name'),
+                        size: 16,
+                        weight: semi,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.unfold_more, size: 20),
               ],
             ),
+          ),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: switch (selected) {
+                Section.overview => _Overview(
+                  key: ValueKey(revision),
+                  api: widget.api,
+                  access: access,
+                  select: select,
+                ),
+                Section.account => account(),
+                _ => Records(
+                  key: ValueKey((selected, revision)),
+                  section: selected,
+                  api: widget.api,
+                  user: me,
+                  initialSearch: search,
+                  pending: pending,
+                ),
+              },
+            ),
+          ),
+        ),
+        bottomNavigationBar: sections.length < 2
+            ? null
+            : NavigationBar(
+                height: 70,
+                backgroundColor: c.surface,
+                indicatorColor: c.accentTint,
+                selectedIndex: sections.indexOf(selected),
+                onDestinationSelected: (index) => select(sections[index]),
+                destinations: [
+                  for (final section in sections)
+                    NavigationDestination(
+                      icon: Icon(section.icon, color: c.text2),
+                      selectedIcon: Icon(section.icon, color: c.accentInk),
+                      label: section.title,
+                    ),
+                ],
+              ),
+      ),
     );
   }
 

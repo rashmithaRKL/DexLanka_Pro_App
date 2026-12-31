@@ -152,6 +152,10 @@ Future<void> show(WidgetTester tester, Widget page) async {
 }
 
 void main() {
+  test('whole quantities lose the trailing zero', () {
+    expect({'q': 2000.0}.label('q'), '2000');
+    expect({'q': 1.5}.label('q'), '1.5');
+  });
   test('notices follow the snapshot and skip hidden sections', () {
     expect(notices({'metrics': <String, dynamic>{}}), isEmpty);
     final found = notices({
