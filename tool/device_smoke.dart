@@ -107,7 +107,7 @@ class _DeviceCheckState extends State<DeviceCheck> {
     if ((await store.list()).any((j) => j['key'] == key)) {
       throw StateError(step);
     }
-    if (page == 'attention') found = notices(await api.state());
+    if (page == 'attention') found = notices(await api.state(), 'ADMIN');
     if (page?.startsWith('detail-') ?? false) {
       detail = BusinessView.values.byName(page!.substring(7));
       receipt = (await api.browse(detail!)).rows('items').first['id'];

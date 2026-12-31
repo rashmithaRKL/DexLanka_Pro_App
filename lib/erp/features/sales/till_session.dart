@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 /// Till report of one shift. A manager accepts or recounts a cash difference here;
@@ -69,7 +70,7 @@ class _TillSessionPageState extends State<TillSessionPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Till session')),
+    appBar: AppBar(title: const Words('Till session')),
     body: SafeArea(
       child: LoadPanel<Json>(load: read, render: details),
     ),
@@ -151,7 +152,7 @@ class _TillSessionPageState extends State<TillSessionPage> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: posting ? null : () => review(session, reload),
-            child: Text(posting ? 'Submitting…' : 'Review cash difference'),
+            child: Words(posting ? 'Submitting…' : 'Review cash difference'),
           ),
         ] else if (status == 'REVIEW')
           const Padding(
@@ -188,15 +189,15 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   Widget build(BuildContext context) {
     final ready = note.text.trim().length >= 3 && validCount;
     return AlertDialog(
-      title: const Text('Close this shift?'),
+      title: const Words('Close this shift?'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.summary),
+            Words(widget.summary),
             const SizedBox(height: 12),
-            const Text('Closing posts any cash difference to the ledger.'),
+            const Words('Closing posts any cash difference to the ledger.'),
             TextField(
               controller: recount,
               keyboardType: const TextInputType.numberWithOptions(
@@ -204,8 +205,8 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               ),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Recounted cash (optional)',
-                helperText: 'Leave empty to accept the cashier\'s count',
+                labelText: tr('Recounted cash (optional)'),
+                helperText: tr('Leave empty to accept the cashier\'s count'),
                 errorText: validCount ? null : 'Enter an amount like 1250.50',
               ),
             ),
@@ -213,7 +214,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               controller: note,
               maxLength: 400,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Review note'),
+              decoration: InputDecoration(labelText: tr('Review note')),
             ),
           ],
         ),
@@ -221,7 +222,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Go back'),
+          child: const Words('Go back'),
         ),
         FilledButton(
           onPressed: ready
@@ -231,7 +232,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                     'recountedCash': recount.text.trim(),
                 })
               : null,
-          child: const Text('Close shift'),
+          child: const Words('Close shift'),
         ),
       ],
     );

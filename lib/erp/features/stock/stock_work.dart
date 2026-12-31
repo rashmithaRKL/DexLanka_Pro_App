@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 import '../../core/device.dart';
 import 'entry.dart';
@@ -61,9 +62,9 @@ class _StockWorkState extends State<StockWork> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(job.label('title')),
+        title: Words(job.label('title')),
         content: SingleChildScrollView(
-          child: Text(
+          child: Words(
             [
               widget.user.object('company').label('name'),
               ...job['lines'],
@@ -76,15 +77,15 @@ class _StockWorkState extends State<StockWork> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'remove'),
-            child: const Text('Discard'),
+            child: const Words('Discard'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Later'),
+            child: const Words('Later'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'sync'),
-            child: Text(receipt ? 'Post receipt' : 'Sync count'),
+            child: Words(receipt ? 'Post receipt' : 'Sync count'),
           ),
         ],
       ),
@@ -145,15 +146,15 @@ class _StockWorkState extends State<StockWork> {
     final warehouse = await showDialog<Json>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Choose a warehouse'),
+        title: const Words('Choose a warehouse'),
         children: [
           for (final w in options)
             ListTile(
-              title: Text(w.label('name')),
-              subtitle: Text('${w.label("lots")} lots'),
+              title: Words(w.label('name')),
+              subtitle: Words('${w.label("lots")} lots'),
               onTap: () => Navigator.pop(ctx, w),
             ),
-          if (options.isEmpty) const Text('No active warehouses.'),
+          if (options.isEmpty) const Words('No active warehouses.'),
         ],
       ),
     );
@@ -189,10 +190,10 @@ class _StockWorkState extends State<StockWork> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Stock operations'),
+      title: const Words('Stock operations'),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: tr('Refresh'),
           onPressed: busy ? null : () => setState(() => revision++),
           icon: const Icon(Icons.refresh),
         ),
@@ -205,11 +206,11 @@ class _StockWorkState extends State<StockWork> {
             const LinearProgressIndicator(),
           if (error != null)
             MaterialBanner(
-              content: Text(error!),
+              content: Words(error!),
               actions: [
                 TextButton(
                   onPressed: () => setState(() => error = null),
-                  child: const Text('Dismiss'),
+                  child: const Words('Dismiss'),
                 ),
               ],
             ),
@@ -234,8 +235,8 @@ class _StockWorkState extends State<StockWork> {
                           children: [
                             if (jobs.isEmpty)
                               const ListTile(
-                                title: Text('No pending changes'),
-                                subtitle: Text(
+                                title: Words('No pending changes'),
+                                subtitle: Words(
                                   'Save open receipts and counts here during a connection loss.',
                                 ),
                               ),
@@ -246,8 +247,8 @@ class _StockWorkState extends State<StockWork> {
                                       ? Icons.description_outlined
                                       : Icons.cloud_upload_outlined,
                                 ),
-                                title: Text(job.label('title')),
-                                subtitle: Text(
+                                title: Words(job.label('title')),
+                                subtitle: Words(
                                   '${job["type"] == "form"
                                       ? "Offline form"
                                       : job["type"] == "count"
@@ -256,7 +257,7 @@ class _StockWorkState extends State<StockWork> {
                                 ),
                                 trailing: job['type'] == 'form'
                                     ? IconButton(
-                                        tooltip: 'Remove offline form',
+                                        tooltip: tr('Remove offline form'),
                                         icon: const Icon(Icons.delete_outline),
                                         onPressed: () => run(() async {
                                           if (await confirm(
@@ -284,8 +285,8 @@ class _StockWorkState extends State<StockWork> {
                           if (access.warehouseTransfers)
                             const ListTile(
                               leading: IconTile(Icons.warehouse_outlined),
-                              title: Text('Move a stock lot'),
-                              subtitle: Text(
+                              title: Words('Move a stock lot'),
+                              subtitle: Words(
                                 'Open Stock and choose Transfer on the source lot.',
                               ),
                             ),
@@ -295,7 +296,7 @@ class _StockWorkState extends State<StockWork> {
                           ])
                             ListTile(
                               leading: const IconTile(Icons.swap_horiz),
-                              title: Text(
+                              title: Words(
                                 branch
                                     ? 'Between branches'
                                     : 'Warehouse drafts',
@@ -321,7 +322,7 @@ class _StockWorkState extends State<StockWork> {
                         children: [
                           ListTile(
                             leading: const IconTile(Icons.add),
-                            title: const Text('Start a blind count'),
+                            title: const Words('Start a blind count'),
                             onTap: () => run(start),
                           ),
                           LoadPanel<List<Json>>(
@@ -342,12 +343,12 @@ class _StockWorkState extends State<StockWork> {
                               children: [
                                 if (rows.isEmpty)
                                   const ListTile(
-                                    title: Text('No counts in progress'),
+                                    title: Words('No counts in progress'),
                                   ),
                                 for (final row in rows)
                                   ListTile(
-                                    title: Text(row.label('number')),
-                                    subtitle: Text(row.label('warehouse')),
+                                    title: Words(row.label('number')),
+                                    subtitle: Words(row.label('warehouse')),
                                     trailing: const Icon(Icons.chevron_right),
                                     onTap: () => run(() => count(row)),
                                   ),

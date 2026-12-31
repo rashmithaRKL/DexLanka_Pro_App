@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 /// Read-only copy of a till receipt. Refunds and voids stay on the till.
@@ -25,7 +26,7 @@ class ReceiptPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sales receipt')),
+    appBar: AppBar(title: const Words('Sales receipt')),
     body: SafeArea(
       child: LoadPanel<Json>(
         load: read,

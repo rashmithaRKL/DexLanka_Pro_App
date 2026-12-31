@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../home/workspace.dart';
+import '../../core/language.dart';
 import '../../core/device.dart';
 
 class ConnectedApp extends StatefulWidget {
@@ -20,6 +24,12 @@ class _ConnectedAppState extends State<ConnectedApp> {
   String? notice;
   bool changing = false;
   ThemeMode appearance = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(loadLanguage());
+  }
 
   ErpApi newClient() {
     final client = widget.createClient?.call() ?? ErpApi();
@@ -85,6 +95,18 @@ class _ConnectedAppState extends State<ConnectedApp> {
     });
   }
 
+  void setLanguage(String value) {
+    setState(() => language = value);
+    unawaited(saveLanguage(value));
+  }
+
+  Future<void> loadLanguage() async {
+    final saved = await savedLanguage();
+    if (mounted && languages.containsKey(saved) && saved != language) {
+      setState(() => language = saved!);
+    }
+  }
+
   Future<void> changeScope(String scope, String id) async {
     final current = api;
     setState(() => changing = true);
@@ -111,7 +133,10 @@ class _ConnectedAppState extends State<ConnectedApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     // Discard the entire route stack, including order details, on a session change.
-    key: ObjectKey(changing ? null : user ?? api),
+    key: ValueKey((changing ? null : user ?? api, language)),
+    locale: Locale(language),
+    supportedLocales: [for (final code in languages.keys) Locale(code)],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     title: 'DexLanka Pro',
     debugShowCheckedModeBanner: false,
     theme: buildAppTheme(DexColors.light),
@@ -120,7 +145,13 @@ class _ConnectedAppState extends State<ConnectedApp> {
     home: changing
         ? const Scaffold(body: Center(child: CircularProgressIndicator()))
         : user == null
-        ? _SignIn(api: api, enter: enter, notice: notice, cancel: signOut)
+        ? _SignIn(
+            api: api,
+            enter: enter,
+            notice: notice,
+            cancel: signOut,
+            setLanguage: setLanguage,
+          )
         : Workspace(
             api: api,
             user: user!,
@@ -128,6 +159,7 @@ class _ConnectedAppState extends State<ConnectedApp> {
             changeScope: changeScope,
             appearance: appearance,
             setAppearance: (mode) => setState(() => appearance = mode),
+            setLanguage: setLanguage,
           ),
   );
 }
@@ -138,10 +170,12 @@ class _SignIn extends StatefulWidget {
     required this.enter,
     required this.notice,
     required this.cancel,
+    required this.setLanguage,
   });
   final ErpApi api;
   final Future<void> Function(Json) enter;
   final VoidCallback cancel;
+  final ValueChanged<String> setLanguage;
   final String? notice;
   @override
   State<_SignIn> createState() => _SignInState();
@@ -404,7 +438,7 @@ class _SignInState extends State<_SignIn> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : Text(
+                                    : Words(
                                         authenticated
                                             ? 'Retry'
                                             : mfa
@@ -419,7 +453,7 @@ class _SignInState extends State<_SignIn> {
                                       ? TextButton.icon(
                                           onPressed: busy ? null : resume,
                                           icon: const Icon(Icons.fingerprint),
-                                          label: const Text(
+                                          label: const Words(
                                             'Unlock with biometrics',
                                           ),
                                         )
@@ -428,7 +462,7 @@ class _SignInState extends State<_SignIn> {
                               if (mfa || authenticated)
                                 TextButton(
                                   onPressed: busy ? null : widget.cancel,
-                                  child: const Text('Use another account'),
+                                  child: const Words('Use another account'),
                                 ),
                             ],
                           ),
@@ -441,6 +475,26 @@ class _SignInState extends State<_SignIn> {
                         color: const Color(0xffb7c5e8),
                         size: 13,
                       ),
+                      if (!busy && !mfa && !authenticated)
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (final entry in languages.entries)
+                              TextButton(
+                                onPressed: () => widget.setLanguage(entry.key),
+                                // A language keeps its own name in every language.
+                                child: Text(
+                                  entry.value,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: entry.key == language
+                                        ? bold
+                                        : FontWeight.w400,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -453,7 +507,7 @@ class _SignInState extends State<_SignIn> {
   }
 
   InputDecoration field(String label, IconData icon) => InputDecoration(
-    labelText: label,
+    labelText: tr(label),
     prefixIcon: Icon(icon, size: 20),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
   );

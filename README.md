@@ -47,6 +47,11 @@ Open **Account → Reports and directories**. The available views follow the ERP
 - Review profit and loss, the balance sheet and trial balance. Expand a statement section for account amounts.
 - Browse warehouses and search products, suppliers, customers, employees, sales orders and manufacturing orders.
 
+## Languages
+
+Screens keep English wording. `tr()` and `Words` in `lib/erp/core/language.dart` show the Sinhala or Tamil entry of
+`lib/erp/core/phrases.dart`; wording without an entry stays English. Add an entry for each new text.
+
 ## Approvals, attention and staff time
 
 - **Needs attention** on Home lists what the ERP snapshot flags, most urgent first. Tap a line to open its list.
@@ -89,7 +94,26 @@ java -jar /path/to/ERP/services/erp-api/target/erp-api-0.1.0.jar \
   --app.demo.show-sample-accounts=true --app.demo.sample-accounts=admin,cakerbakers-owner
 ```
 
-Wait until demo seeding finishes. In the mobile project, run `dart tool/local_smoke.dart 18742`. The script uses the local demo's published sample accounts, checks the available reports and directories on both plans and switches companies where available. Append `--approve-demo-order` once on a fresh database to approve the seeded purchase order, replay the same key and verify the final server status. Use `--approvals-demo` to decide one sample document of each kind and `--staff-demo` to clock in and out and to request and cancel leave. `--review-demo` needs a sample shift already closed with a cash difference. Use `--stock-demo` to exercise the local assistant, barcode lookup, receipt replay, conflicting counts, warehouse posting and branch dispatch and receipt. These options modify only the disposable demo. For the iOS simulator on the same Mac, `flutter run -d <simulator-id> -t tool/device_smoke.dart` uses port 18742, verifies native secure storage and barcode lookup, and displays the demo overview. Run the default entry point again to restore the hosted build. Stop the demo server after testing.
+Wait until demo seeding finishes. In the mobile project, run `dart tool/local_smoke.dart 18742`. The script uses the local demo's published sample accounts, checks the available reports and directories on both plans and switches companies where available. Append `--approve-demo-order` once on a fresh database to approve the seeded purchase order, replay the same key and verify the final server status. Use `--approvals-demo` to decide one sample document of each kind and `--staff-demo` to clock in and out and to request and cancel leave. `--review-demo` needs a sample shift already closed with a cash difference. Use `--work-demo` for a draft purchase order, inspections, maintenance, downtime and a shop-floor operation. Use `--stock-demo` to exercise the local assistant, barcode lookup, receipt replay, conflicting counts, warehouse posting and branch dispatch and receipt. These options modify only the disposable demo. For the iOS simulator on the same Mac, `flutter run -d <simulator-id> -t tool/device_smoke.dart` uses port 18742, verifies native secure storage and barcode lookup, and displays the demo overview. Run the default entry point again to restore the hosted build. Stop the demo server after testing.
+
+### Release signing
+
+Android reads `android/key.properties`, which Git ignores. Create the key once and keep a copy somewhere safe: without it
+the store does not accept updates.
+
+```sh
+keytool -genkey -v -keystore android/upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+```properties
+storeFile=upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+`flutter build appbundle --release` then makes the store file. Without `key.properties` a release build is signed with
+the debug key and only runs on test devices. For iOS, choose the developer team in Xcode under Signing & Capabilities.
 
 ## Code
 

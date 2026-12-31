@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 import 'scanner.dart';
 
@@ -28,7 +29,7 @@ class TransferList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(branch ? 'Branch transfers' : 'Warehouse drafts'),
+      title: Words(branch ? 'Branch transfers' : 'Warehouse drafts'),
     ),
     body: SafeArea(
       child: LoadPanel<List<Json>>(
@@ -46,7 +47,7 @@ class TransferList extends StatelessWidget {
                   reload();
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('New branch transfer'),
+                label: const Words('New branch transfer'),
               ),
             Row(
               children: [
@@ -54,7 +55,7 @@ class TransferList extends StatelessWidget {
                   child: Txt('Open transfers', size: 18, weight: bold),
                 ),
                 IconButton(
-                  tooltip: 'Refresh',
+                  tooltip: tr('Refresh'),
                   onPressed: reload,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -66,8 +67,8 @@ class TransferList extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: DexCard(
                   child: ListTile(
-                    title: Text(row.label('number')),
-                    subtitle: Text(routeLabel(row, branch)),
+                    title: Words(row.label('number')),
+                    subtitle: Words(routeLabel(row, branch)),
                     trailing: StatusBadge(row.label('status')),
                     onTap: () async {
                       await Navigator.push(
@@ -222,14 +223,14 @@ class _NewTransferState extends State<NewTransfer> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(title: Text(branch ? 'Send to a branch' : 'Move stock')),
+      appBar: AppBar(title: Words(branch ? 'Send to a branch' : 'Move stock')),
       body: SafeArea(
         child: LoadPanel<List<Json>>(
           load: locations,
           render: (places, reload) {
             if (branch && places.length < 2) {
               return const Center(
-                child: Text('Two active branches are required.'),
+                child: Words('Two active branches are required.'),
               );
             }
             final options = {
@@ -286,13 +287,13 @@ class _NewTransferState extends State<NewTransfer> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(labelText: 'Quantity'),
+                    decoration: InputDecoration(labelText: tr('Quantity')),
                   ),
                   TextField(
                     controller: notes,
                     maxLength: 400,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr('Notes (optional)'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -304,7 +305,7 @@ class _NewTransferState extends State<NewTransfer> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: busy || loading ? null : create,
-                    child: const Text('Create draft'),
+                    child: const Words('Create draft'),
                   ),
                 ],
               ),
@@ -516,7 +517,7 @@ class _TransferDetailState extends State<TransferDetail> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Transfer review')),
+      appBar: AppBar(title: const Words('Transfer review')),
       body: SafeArea(
         child: LoadPanel<Json>(
           key: ValueKey(revision),
@@ -540,7 +541,7 @@ class _TransferDetailState extends State<TransferDetail> {
                   Txt(row.label('number'), size: 22, weight: bold),
                   Txt(routeLabel(row, branch), weight: semi),
                   Txt(row.label('status')),
-                  if (row['notes'] != null) Text(row.label('notes', '')),
+                  if (row['notes'] != null) Words(row.label('notes', '')),
                   for (final line in row.rows('lines'))
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -570,7 +571,7 @@ class _TransferDetailState extends State<TransferDetail> {
                                   initialValue:
                                       differences[line['id']]?[entry.key],
                                   decoration: InputDecoration(
-                                    labelText: entry.value,
+                                    labelText: tr(entry.value),
                                   ),
                                   keyboardType: entry.key == 'reason'
                                       ? TextInputType.text
@@ -597,9 +598,11 @@ class _TransferDetailState extends State<TransferDetail> {
                       minLines: 2,
                       maxLines: 5,
                       decoration: InputDecoration(
-                        labelText: '${line.label("sku")} · One serial per line',
+                        labelText: tr(
+                          '${line.label("sku")} · One serial per line',
+                        ),
                         suffixIcon: IconButton(
-                          tooltip: 'Scan serial',
+                          tooltip: tr('Scan serial'),
                           icon: const Icon(Icons.qr_code_scanner),
                           onPressed: () => scan(line['line_id']),
                         ),
@@ -611,37 +614,37 @@ class _TransferDetailState extends State<TransferDetail> {
                   if (tracked.isNotEmpty)
                     OutlinedButton(
                       onPressed: () => act(row, 'serials', 'Assign serials'),
-                      child: const Text('Assign serials'),
+                      child: const Words('Assign serials'),
                     ),
                   if (can['post'] == true)
                     FilledButton(
                       onPressed: missing || edited
                           ? null
                           : () => act(row, 'post', 'Post transfer'),
-                      child: const Text('Post transfer'),
+                      child: const Words('Post transfer'),
                     ),
                   if (can['dispatch'] == true)
                     FilledButton(
                       onPressed: () => act(row, 'dispatch', 'Dispatch'),
-                      child: const Text('Dispatch'),
+                      child: const Words('Dispatch'),
                     ),
                   if (can['receive'] == true)
                     FilledButton(
                       onPressed: () => act(row, 'receive', 'Receive transfer'),
-                      child: const Text('Receive transfer'),
+                      child: const Words('Receive transfer'),
                     ),
                   if (can['cancel'] == true) ...[
                     if (branch)
                       TextField(
                         controller: cancelReason,
                         maxLength: 400,
-                        decoration: const InputDecoration(
-                          labelText: 'Reason if cancelling',
+                        decoration: InputDecoration(
+                          labelText: tr('Reason if cancelling'),
                         ),
                       ),
                     TextButton(
                       onPressed: () => act(row, 'cancel', 'Cancel draft'),
-                      child: const Text('Cancel draft'),
+                      child: const Words('Cancel draft'),
                     ),
                   ],
                 ],

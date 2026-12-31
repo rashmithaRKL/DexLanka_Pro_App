@@ -15,6 +15,8 @@ class DirectoryFixture extends TestApi {
     String? cursor,
     String? from,
     String? to,
+    Json? branch,
+    bool openOnly = false,
   }) async {
     calls++;
     if (view == BusinessView.branches) {

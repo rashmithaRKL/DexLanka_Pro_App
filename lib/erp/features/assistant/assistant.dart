@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../widgets/basics.dart';
 import '../../../theme/app_theme.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 class AssistantPage extends StatefulWidget {
@@ -64,7 +65,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ask DexLanka')),
+    appBar: AppBar(title: const Words('Ask DexLanka')),
     body: SafeArea(
       child: FutureBuilder<Json>(
         future: settings,
@@ -84,7 +85,7 @@ class _AssistantPageState extends State<AssistantPage> {
           }
           if (response.data!['enabled'] != true) {
             return const Center(
-              child: Text('Ask ERP is disabled for this workspace.'),
+              child: Words('Ask ERP is disabled for this workspace.'),
             );
           }
           final options = turns.isEmpty ? response.data! : turns.first.answer;
@@ -126,26 +127,26 @@ class _AssistantPageState extends State<AssistantPage> {
                                 in turn.answer['facts'] as List? ?? [])
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
-                                child: Text(
+                                child: Words(
                                   '${fact["label"]}  ·  ${fact["value"]}',
                                 ),
                               ),
                             if (turn.answer['explanation'] != null)
-                              Text(turn.answer.label('explanation', '')),
+                              Words(turn.answer.label('explanation', '')),
                             for (final step
                                 in turn.answer['steps'] as List? ?? [])
-                              Text('• $step'),
+                              Words('• $step'),
                             if (turn.answer['notice'] != null)
-                              Text(turn.answer.label('notice', '')),
+                              Words(turn.answer.label('notice', '')),
                             if ((turn.answer['sources'] as List?)?.isNotEmpty ==
                                 true)
                               ExpansionTile(
-                                title: const Text('Sources'),
+                                title: const Words('Sources'),
                                 children: [
                                   for (final source in turn.answer['sources'])
                                     ListTile(
-                                      title: Text(source['label']),
-                                      subtitle: Text(source['path'] ?? ''),
+                                      title: Words(source['label']),
+                                      subtitle: Words(source['path'] ?? ''),
                                     ),
                                 ],
                               ),
@@ -160,7 +161,7 @@ class _AssistantPageState extends State<AssistantPage> {
                             .take(5))
                       TextButton(
                         onPressed: busy ? null : () => ask(suggestion),
-                        child: Text(suggestion),
+                        child: Words(suggestion),
                       ),
                   ],
                 ),
@@ -178,10 +179,10 @@ class _AssistantPageState extends State<AssistantPage> {
                   textInputAction: TextInputAction.send,
                   onSubmitted: ask,
                   decoration: InputDecoration(
-                    hintText: 'Ask a question',
+                    hintText: tr('Ask a question'),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
-                      tooltip: 'Ask',
+                      tooltip: tr('Ask'),
                       icon: const Icon(Icons.send),
                       onPressed: busy ? null : () => ask(input.text),
                     ),

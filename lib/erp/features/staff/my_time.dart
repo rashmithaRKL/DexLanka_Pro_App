@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 String hoursText(Object? minutes) {
@@ -19,10 +20,7 @@ class MyTimePage extends StatefulWidget {
   State<MyTimePage> createState() => _MyTimePageState();
 }
 
-class _MyTimePageState extends State<MyTimePage> {
-  var keys = CommandKeys();
-  bool posting = false;
-  String? error;
+class _MyTimePageState extends State<MyTimePage> with Commands {
   late DateTime week = monday();
   late Future<(Json, Json?)> data = read();
 
@@ -43,6 +41,7 @@ class _MyTimePageState extends State<MyTimePage> {
     return (me, sheet);
   }
 
+  @override
   void reload() => setState(() {
     data = read();
   });
@@ -50,35 +49,6 @@ class _MyTimePageState extends State<MyTimePage> {
   void showWeek(int days) {
     week = week.add(Duration(days: days));
     reload();
-  }
-
-  Future<void> send(
-    String action,
-    Json body,
-    Future<Json> Function(String key) command,
-    String done,
-  ) async {
-    if (posting) return;
-    setState(() {
-      posting = true;
-      error = null;
-    });
-    try {
-      final result = await command(keys.forBody(action, body));
-      if (result['id'] is! String) throw invalidReply;
-      // The same action is valid again later, so it needs a new command.
-      keys = CommandKeys();
-      if (mounted) notifyUser(context, done);
-    } on ErpError catch (e) {
-      error = e.status == null || e.status! >= 500
-          ? 'This could not be confirmed. Check the latest status before retrying.'
-          : e.message;
-    } finally {
-      if (mounted) {
-        posting = false;
-        reload();
-      }
-    }
   }
 
   Future<void> clockIn() async {
@@ -163,10 +133,10 @@ class _MyTimePageState extends State<MyTimePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('My time and leave'),
+      title: const Words('My time and leave'),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: tr('Refresh'),
           onPressed: posting ? null : reload,
           icon: const Icon(Icons.refresh),
         ),
@@ -222,11 +192,7 @@ class _MyTimePageState extends State<MyTimePage> {
           '${employee.label("position")}  ·  ${employee.label("department")}',
           color: c.text2,
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Txt(error!, color: c.dangerInk),
-          ),
+        errorLine,
         InfoSection('Clock', [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -243,7 +209,7 @@ class _MyTimePageState extends State<MyTimePage> {
                 : entry == null
                 ? clockIn
                 : () => clockOut(entry),
-            child: Text(
+            child: Words(
               posting
                   ? 'Submitting…'
                   : entry == null
@@ -256,7 +222,7 @@ class _MyTimePageState extends State<MyTimePage> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Previous week',
+                tooltip: tr('Previous week'),
                 onPressed: posting ? null : () => showWeek(-7),
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -268,7 +234,7 @@ class _MyTimePageState extends State<MyTimePage> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next week',
+                tooltip: tr('Next week'),
                 onPressed: posting || !week.isBefore(monday())
                     ? null
                     : () => showWeek(7),
@@ -291,7 +257,7 @@ class _MyTimePageState extends State<MyTimePage> {
                 onPressed: posting || totals['open'] == true || !worked
                     ? null
                     : () => submitWeek(employee['id']),
-                child: Text(
+                child: Words(
                   totals['open'] == true
                       ? 'Clock out before submitting'
                       : worked
@@ -313,7 +279,7 @@ class _MyTimePageState extends State<MyTimePage> {
               onPressed: posting || balances.isEmpty
                   ? null
                   : () => requestLeave(balances),
-              child: const Text('Request leave'),
+              child: const Words('Request leave'),
             ),
           ),
         ]),
@@ -335,7 +301,7 @@ class _MyTimePageState extends State<MyTimePage> {
                     const ['PENDING', 'APPROVED'].contains(request['status'])
                     ? TextButton(
                         onPressed: posting ? null : () => cancelLeave(request),
-                        child: const Text('Cancel'),
+                        child: const Words('Cancel'),
                       )
                     : null,
               ),
@@ -356,11 +322,11 @@ class _ClockOutDialogState extends State<_ClockOutDialog> {
   String minutes = '0';
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Clock out?'),
+    title: const Words('Clock out?'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Clocked in since ${widget.since}. Your end time is now.'),
+        Words('Clocked in since ${widget.since}. Your end time is now.'),
         const SizedBox(height: 8),
         Picker(
           'Break taken',
@@ -380,11 +346,11 @@ class _ClockOutDialogState extends State<_ClockOutDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Go back'),
+        child: const Words('Go back'),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, int.parse(minutes)),
-        child: const Text('Clock out'),
+        child: const Words('Clock out'),
       ),
     ],
   );
@@ -426,7 +392,7 @@ class _LeaveFormState extends State<LeaveForm> {
     final range = dates;
     final splitYear = range != null && range.start.year != range.end.year;
     return Scaffold(
-      appBar: AppBar(title: const Text('Request leave')),
+      appBar: AppBar(title: const Words('Request leave')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(18),
@@ -446,7 +412,7 @@ class _LeaveFormState extends State<LeaveForm> {
             OutlinedButton.icon(
               onPressed: pick,
               icon: const Icon(Icons.date_range),
-              label: Text(
+              label: Words(
                 range == null
                     ? 'Choose dates'
                     : '${isoDay(range.start)} to ${isoDay(range.end)}',
@@ -462,13 +428,13 @@ class _LeaveFormState extends State<LeaveForm> {
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('First day starts at midday'),
+              title: const Words('First day starts at midday'),
               value: startHalf,
               onChanged: (value) => setState(() => startHalf = value),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Last day ends at midday'),
+              title: const Words('Last day ends at midday'),
               value: endHalf,
               onChanged: (value) => setState(() => endHalf = value),
             ),
@@ -477,7 +443,7 @@ class _LeaveFormState extends State<LeaveForm> {
               maxLength: 400,
               minLines: 1,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Reason (optional)'),
+              decoration: InputDecoration(labelText: tr('Reason (optional)')),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -491,7 +457,7 @@ class _LeaveFormState extends State<LeaveForm> {
                       'endHalf': endHalf,
                       'reason': reason.text.trim(),
                     }),
-              child: const Text('Send request'),
+              child: const Words('Send request'),
             ),
           ],
         ),

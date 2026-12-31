@@ -25,6 +25,8 @@ class FeatureApi extends TestApi {
     String? cursor,
     String? from,
     String? to,
+    Json? branch,
+    bool openOnly = false,
   }) async {
     periods.add((from, to));
     return {
@@ -157,7 +159,7 @@ void main() {
     expect({'q': 1.5}.label('q'), '1.5');
   });
   test('notices follow the snapshot and skip hidden sections', () {
-    expect(notices({'metrics': <String, dynamic>{}}), isEmpty);
+    expect(notices({'metrics': <String, dynamic>{}}, 'ADMIN'), isEmpty);
     final found = notices({
       'metrics': {'overdue': 2, 'pending_qc': 0},
       'backups': {'backup_overdue': true, 'last_failed': true},
@@ -169,7 +171,7 @@ void main() {
         'expiring': {'lots': 5, 'expired_lots': 2},
       },
       'pos': null,
-    });
+    }, 'ADMIN');
     expect(found.map((n) => (n.title, n.count)), [
       ('Backup overdue', 1),
       ('Overdue manufacturing orders', 2),
@@ -186,7 +188,7 @@ void main() {
     final found = notices({
       'metrics': {'overdue': 2},
       'pos': {'review_sessions': 1},
-    });
+    }, 'ADMIN');
     await show(tester, AttentionPage(api, Access(api.me), found));
     // The sample plan has the till but no factory.
     await tap(tester, 'Overdue manufacturing orders');

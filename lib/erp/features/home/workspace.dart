@@ -5,6 +5,7 @@ import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../../widgets/charts.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 import '../approvals/approvals.dart';
 import '../records/records.dart';
@@ -24,9 +25,11 @@ class Workspace extends StatefulWidget {
     required this.changeScope,
     this.appearance = ThemeMode.system,
     this.setAppearance,
+    this.setLanguage,
   });
   final ThemeMode appearance;
   final ValueChanged<ThemeMode>? setAppearance;
+  final ValueChanged<String>? setLanguage;
   final ErpApi api;
   final Json user;
   final VoidCallback signOut;
@@ -77,7 +80,7 @@ class _WorkspaceState extends State<Workspace> {
           actions: [
             if (access.assistant)
               IconButton(
-                tooltip: 'Ask DexLanka',
+                tooltip: tr('Ask DexLanka'),
                 icon: const Icon(Icons.auto_awesome_outlined),
                 onPressed: () => Navigator.push(
                   context,
@@ -86,7 +89,7 @@ class _WorkspaceState extends State<Workspace> {
               ),
             if (access.canCount || access.branchTransfers || access.canReceive)
               IconButton(
-                tooltip: 'Stock operations',
+                tooltip: tr('Stock operations'),
                 icon: const Icon(Icons.warehouse_outlined),
                 onPressed: () async {
                   await Navigator.push(
@@ -180,7 +183,7 @@ class _WorkspaceState extends State<Workspace> {
                     NavigationDestination(
                       icon: Icon(section.icon, color: c.text2),
                       selectedIcon: Icon(section.icon, color: c.accentInk),
-                      label: section.title,
+                      label: tr(section.title),
                     ),
                 ],
               ),
@@ -203,7 +206,7 @@ class _WorkspaceState extends State<Workspace> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: Words(
               e is ErpError
                   ? e.message
                   : 'Biometrics unavailable or cancelled. Check device settings.',
@@ -231,8 +234,8 @@ class _WorkspaceState extends State<Workspace> {
         DexCard(
           child: ListTile(
             leading: const IconTile(Icons.person_outline),
-            title: Text(me.label('name')),
-            subtitle: Text('${me.label("email")}\n${me.label("role")}'),
+            title: Words(me.label('name')),
+            subtitle: Words('${me.label("email")}\n${me.label("role")}'),
           ),
         ),
         for (final scope in ['workspace', 'company']) ...[
@@ -244,8 +247,8 @@ class _WorkspaceState extends State<Workspace> {
               children: [
                 for (final row in members(me, scope))
                   ListTile(
-                    title: Text(row.label('name')),
-                    subtitle: Text(row.label('role', me.label('role'))),
+                    title: Words(row.label('name')),
+                    subtitle: Words(row.label('role', me.label('role'))),
                     trailing: active(me, scope, row)
                         ? Icon(Icons.check_circle, color: context.colors.ok)
                         : const Icon(Icons.chevron_right),
@@ -264,8 +267,8 @@ class _WorkspaceState extends State<Workspace> {
           DexCard(
             child: ListTile(
               leading: const IconTile(Icons.schedule),
-              title: const Text('My time and leave'),
-              subtitle: const Text('Clock in or out, timesheet, leave'),
+              title: const Words('My time and leave'),
+              subtitle: const Words('Clock in or out, timesheet, leave'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
@@ -279,8 +282,8 @@ class _WorkspaceState extends State<Workspace> {
           DexCard(
             child: ListTile(
               leading: const IconTile(Icons.bar_chart_outlined),
-              title: const Text('Reports and directories'),
-              subtitle: Text(me.object('company').label('name')),
+              title: const Words('Reports and directories'),
+              subtitle: Words(me.object('company').label('name')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
@@ -292,23 +295,33 @@ class _WorkspaceState extends State<Workspace> {
           ),
           const SizedBox(height: 16),
         ],
+        if (widget.setLanguage != null) ...[
+          DexCard(
+            child: ListTile(
+              leading: const Icon(Icons.translate),
+              title: const Words('Language'),
+              trailing: LanguagePicker(widget.setLanguage!),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (widget.setAppearance != null) ...[
           DexCard(
             child: ListTile(
               leading: const Icon(Icons.contrast),
-              title: const Text('Appearance'),
+              title: const Words('Appearance'),
               trailing: DropdownButton<ThemeMode>(
                 value: widget.appearance,
                 items: const [
                   DropdownMenuItem(
                     value: ThemeMode.system,
-                    child: Text('System'),
+                    child: Words('System'),
                   ),
                   DropdownMenuItem(
                     value: ThemeMode.light,
-                    child: Text('Light'),
+                    child: Words('Light'),
                   ),
-                  DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+                  DropdownMenuItem(value: ThemeMode.dark, child: Words('Dark')),
                 ],
                 onChanged: (mode) {
                   if (mode != null) widget.setAppearance!(mode);
@@ -322,8 +335,8 @@ class _WorkspaceState extends State<Workspace> {
           future: hasUnlock,
           builder: (_, state) => DexCard(
             child: SwitchListTile(
-              title: const Text('Biometric unlock'),
-              subtitle: const Text(
+              title: const Words('Biometric unlock'),
+              subtitle: const Words(
                 'Resume this session after restarting DexLanka Pro. Signing out or switching companies clears it.',
               ),
               value: state.data ?? false,
@@ -335,7 +348,7 @@ class _WorkspaceState extends State<Workspace> {
         OutlinedButton.icon(
           onPressed: widget.signOut,
           icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
+          label: const Words('Sign out'),
         ),
         const SizedBox(height: 12),
         Txt(
@@ -452,7 +465,7 @@ class _OverviewState extends State<_Overview> {
                 ),
               ),
               IconButton(
-                tooltip: 'Refresh',
+                tooltip: tr('Refresh'),
                 onPressed: refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -471,7 +484,7 @@ class _OverviewState extends State<_Overview> {
             DexCard(
               child: ListTile(
                 leading: const IconTile(Icons.receipt_long_outlined),
-                title: const Text('Your sales receipts'),
+                title: const Words('Your sales receipts'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => widget.select(Section.receipts),
               ),
@@ -655,7 +668,7 @@ class _OverviewState extends State<_Overview> {
               const Expanded(child: Txt('Low stock', size: 18, weight: semi)),
               TextButton(
                 onPressed: () => widget.select(Section.inventory),
-                child: const Text('View stock'),
+                child: const Words('View stock'),
               ),
             ],
           ),

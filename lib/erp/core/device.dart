@@ -13,6 +13,23 @@ const _storage = FlutterSecureStorage(
   ),
 );
 
+/// The language choice stays on this device. Without storage it lasts one session.
+Future<String?> savedLanguage() async {
+  try {
+    return await _storage.read(key: 'language');
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> saveLanguage(String value) async {
+  try {
+    await _storage.write(key: 'language', value: value);
+  } catch (_) {
+    // The choice still applies until the app closes.
+  }
+}
+
 class DeviceUnlock {
   DeviceUnlock(this.api);
   final ErpApi api;

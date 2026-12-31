@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../utils/format.dart';
 import '../../widgets/basics.dart';
 import '../../theme/app_theme.dart';
+import 'language.dart';
 import 'api.dart';
 
 enum Section {
@@ -29,7 +30,7 @@ class RetryCard extends StatelessWidget {
     child: Column(
       children: [
         Txt(message, color: context.colors.dangerInk),
-        TextButton(onPressed: retry, child: const Text('Retry')),
+        TextButton(onPressed: retry, child: const Words('Retry')),
       ],
     ),
   );
@@ -44,16 +45,16 @@ Future<bool> confirm(
     await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(child: Text(text)),
+        title: Words(title),
+        content: SingleChildScrollView(child: Words(text)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Go back'),
+            child: const Words('Go back'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action),
+            child: Words(action),
           ),
         ],
       ),
@@ -63,7 +64,7 @@ Future<bool> confirm(
 void notifyUser(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(SnackBar(content: Words(text)));
 }
 
 class LoadPanel<T> extends StatefulWidget {
@@ -113,14 +114,14 @@ class Picker extends StatelessWidget {
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: label,
+        labelText: tr(label),
         border: const OutlineInputBorder(),
       ),
       items: [
         for (final item in items.entries)
           DropdownMenuItem(
             value: item.key,
-            child: Text(item.value, overflow: TextOverflow.ellipsis),
+            child: Words(item.value, overflow: TextOverflow.ellipsis),
           ),
       ],
       onChanged: change,
@@ -140,6 +141,167 @@ class CommandKeys {
   final _keys = <String, String>{};
   String forBody(String action, Map<String, dynamic> body) =>
       _keys.putIfAbsent(jsonEncode([action, body]), commandKey);
+}
+
+/// Sends commands from a screen: one at a time, with a safe key for a retry.
+mixin Commands<T extends StatefulWidget> on State<T> {
+  var keys = CommandKeys();
+  bool posting = false;
+  String? error;
+
+  /// Reads the record again after every command.
+  void reload();
+
+  /// The changed record, or null when the ERP did not confirm the command.
+  Future<Json?> send(
+    String action,
+    Json body,
+    Future<Json> Function(String key) command,
+    String? done,
+  ) async {
+    if (posting) return null;
+    setState(() {
+      posting = true;
+      error = null;
+    });
+    Json? result;
+    try {
+      result = await command(keys.forBody(action, body));
+      // The same action is valid again later, so it needs a new command.
+      keys = CommandKeys();
+      if (mounted && done != null) notifyUser(context, done);
+    } on ErpError catch (e) {
+      error = e.status == null || e.status! >= 500
+          ? 'This could not be confirmed. Check the latest status before retrying.'
+          : e.message;
+    } finally {
+      if (mounted) {
+        posting = false;
+        reload();
+      }
+    }
+    return result;
+  }
+
+  /// The last failure, or nothing.
+  Widget get errorLine => error == null
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Semantics(
+            liveRegion: true,
+            child: Txt(error!, color: context.colors.dangerInk),
+          ),
+        );
+}
+
+class Ask {
+  const Ask(
+    this.label, {
+    this.required = false,
+    this.number = false,
+    this.initial = '',
+    this.max = 400,
+  });
+  final String label, initial;
+  final bool required, number;
+  final int max;
+}
+
+/// Asks for a few values. Pops the trimmed answers, or null when cancelled.
+Future<List<String>?> askFor(
+  BuildContext context,
+  String title,
+  String text,
+  List<Ask> fields,
+  String action, {
+  String? Function(List<String> answers)? check,
+}) => showDialog<List<String>>(
+  context: context,
+  builder: (_) => _AskDialog(title, text, fields, action, check),
+);
+
+class _AskDialog extends StatefulWidget {
+  const _AskDialog(this.title, this.text, this.fields, this.action, this.check);
+  final String title, text, action;
+  final List<Ask> fields;
+  final String? Function(List<String>)? check;
+  @override
+  State<_AskDialog> createState() => _AskDialogState();
+}
+
+class _AskDialogState extends State<_AskDialog> {
+  late final inputs = [
+    for (final field in widget.fields)
+      TextEditingController(text: field.initial),
+  ];
+  String? problem;
+
+  @override
+  void dispose() {
+    for (final input in inputs) {
+      input.dispose();
+    }
+    super.dispose();
+  }
+
+  void submit() {
+    final answers = [for (final input in inputs) input.text.trim()];
+    String? found;
+    for (final (i, field) in widget.fields.indexed) {
+      if (field.required && answers[i].isEmpty) {
+        found = 'Fill in: ${field.label}';
+      } else if (field.number &&
+          answers[i].isNotEmpty &&
+          quantity(answers[i], zero: true) == null) {
+        found = 'Enter a valid number: ${field.label}';
+      }
+      if (found != null) break;
+    }
+    found ??= widget.check?.call(answers);
+    if (found != null) return setState(() => problem = found);
+    Navigator.pop(context, answers);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Words(widget.title),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.text.isNotEmpty) Words(widget.text),
+          for (final (i, field) in widget.fields.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: TextField(
+                controller: inputs[i],
+                maxLength: field.number ? null : field.max,
+                minLines: 1,
+                maxLines: field.number ? 1 : 3,
+                keyboardType: field.number
+                    ? const TextInputType.numberWithOptions(decimal: true)
+                    : null,
+                decoration: InputDecoration(labelText: tr(field.label)),
+              ),
+            ),
+          if (problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Txt(problem!, color: context.colors.dangerInk),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Words('Go back'),
+      ),
+      FilledButton(onPressed: submit, child: Words(widget.action)),
+    ],
+  );
 }
 
 /// Money in the workspace currency, or a dash when the ERP hides or omits it.

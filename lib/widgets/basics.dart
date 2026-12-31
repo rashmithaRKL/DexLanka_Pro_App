@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../erp/core/language.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 
@@ -16,11 +17,11 @@ class Txt extends StatelessWidget {
     this.mono = false,
     this.maxLines,
     this.align,
-  });
+  }) : upper = false;
 
   /// Small upper-case label.
-  Txt.eyebrow(String text, {super.key, this.color, this.size = 11, this.weight = FontWeight.w700})
-      : text = text.toUpperCase(),
+  const Txt.eyebrow(this.text, {super.key, this.color, this.size = 11, this.weight = FontWeight.w700})
+      : upper = true,
         tracking = 0.07,
         height = null,
         mono = false,
@@ -32,7 +33,7 @@ class Txt extends StatelessWidget {
   final FontWeight weight;
   final Color? color;
   final double? height;
-  final bool mono;
+  final bool mono, upper;
   final int? maxLines;
   final TextAlign? align;
 
@@ -58,7 +59,7 @@ class Txt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
+        upper ? tr(text).toUpperCase() : tr(text),
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
         textAlign: align,

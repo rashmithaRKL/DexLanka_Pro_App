@@ -45,8 +45,24 @@ Future<void> main(List<String> args) async {
       }
       stdout.writeln('Verified ${views.length} reports and directories');
       await detailChecks(api, views);
+      for (final view in views.where((v) => v.open != null)) {
+        (await api.browse(view, openOnly: true)).rows(view.collection);
+      }
+      final branches = Access(me).inventory
+          ? (await api.branches()).rows('branches')
+          : <Json>[];
+      for (final view in views.where((v) => v.byBranch)) {
+        for (final branch in branches) {
+          if (branch['stock_warehouse_id'] is! String) continue;
+          (await api.browse(view, branch: branch)).rows(view.collection);
+        }
+      }
+      stdout.writeln('Open lists and ${branches.length} branches passed');
       if (args.contains('--review-demo') && account['role'] == 'admin') {
         await reviewDemo(api);
+      }
+      if (args.contains('--work-demo') && account['role'] == 'admin') {
+        await workDemo(api);
       }
       if (args.contains('--staff-demo') && Access(me).myTime) {
         await staffDemo(api);
@@ -401,4 +417,182 @@ Future<void> reviewDemo(ErpApi api) async {
     'Reviewed',
   );
   stdout.writeln('Till review and replay passed');
+}
+
+/// Purchase draft, inspection, maintenance, downtime and one shop-floor operation.
+Future<void> workDemo(ErpApi api) async {
+  final reorder = await api.browse(BusinessView.reorder);
+  if (reorder.rows('groups').isEmpty) {
+    stdout.writeln('SKIPPED draft order: nothing to reorder');
+  } else {
+    await draftDemo(api, reorder.rows('groups').first.rows('lines').first);
+  }
+  final lots = (await api.browse(
+    BusinessView.inspections,
+  )).rows('items').where((row) => row['status'] == 'PENDING').toList();
+  for (final planned in [false, true]) {
+    final lot = lots
+        .where((row) => (row['plan_id'] != null) == planned)
+        .firstOrNull;
+    if (lot == null) {
+      stdout.writeln('SKIPPED inspection, with a plan: $planned');
+      continue;
+    }
+    final plan = await api.inspection(lot['id']);
+    final readings = [
+      for (final item in plan.rows('characteristics'))
+        {
+          'characteristicId': item['id'],
+          if (item['kind'] == 'VARIABLE')
+            'values': List.filled(
+              item['sample_size'],
+              ((item['lower_limit'] + item['upper_limit']) * 500).round() /
+                  1000,
+            )
+          else
+            'nonconforming': 0,
+        },
+    ];
+    check(readings.isNotEmpty == planned, 'Inspection plan');
+    final result = await api.inspect(lot['id'], {
+      'result': 'PASSED',
+      'notes': 'Smoke',
+      if (planned) 'measurements': readings,
+    }, commandKey());
+    check(result['status'] == 'PASSED', 'Inspection');
+  }
+
+  final machine = (await api.machines())
+      .rows('items')
+      .firstWhere(
+        (row) => row['status'] == 'IDLE' && row['open_downtime_id'] == null,
+      )['id'];
+  final work = await api.requestRepair({
+    'machineId': machine,
+    'title': 'Smoke repair',
+    'description': '',
+    'priority': 'NORMAL',
+    'breakdown': false,
+  }, commandKey());
+  try {
+    await api.repair(work['id'], 'approve', {}, commandKey());
+    throw StateError('A requester approved their own maintenance work');
+  } on ErpError catch (e) {
+    check(e.status == 409 || e.status == 400 || e.status == 422, 'Approval');
+  }
+  await api.repair(work['id'], 'cancel', {'reason': 'Smoke'}, commandKey());
+
+  final repairs = (await api.browse(BusinessView.maintenance)).rows('items');
+  final open = repairs.firstWhere(
+    (row) => row['status'] == 'IN_PROGRESS',
+  )['id'];
+  for (final (action, body) in <(String, Json)>[
+    (
+      'progress',
+      {'findings': 'Oil dirty', 'actions': '', 'checklist': <Json>[]},
+    ),
+    ('labour', {'hours': 0.5, 'notes': 'Smoke'}),
+    (
+      'complete',
+      {'findings': 'Oil dirty', 'actions': 'Replaced', 'checklist': <Json>[]},
+    ),
+  ]) {
+    await api.repair(open, action, body, commandKey());
+  }
+  check(
+    (await api.workOrder(open)).object('order')['status'] == 'COMPLETED',
+    'Maintenance work',
+  );
+  final stop = await api.reportDowntime({
+    'machineId': machine,
+    'reason': 'NO_OPERATOR',
+    'notes': 'Smoke',
+  }, commandKey());
+  final closed = await api.closeDowntime(stop['id'], {
+    'notes': 'Back',
+  }, commandKey());
+  check(closed['status'] == 'CLOSED', 'Downtime');
+
+  // A free work center with a ready operation, planned there or as an alternate.
+  for (final center in (await api.workCenters()).rows('items')) {
+    if (center['status'] != 'IDLE') continue;
+    final ready = (await api.workQueue(
+      center['id'],
+    )).rows('items').where((row) => row['status'] == 'READY').firstOrNull;
+    if (ready == null) continue;
+    final id = ready['id'] as String;
+    await api.operate(id, 'start', {
+      'machineId': center['id'],
+      'overrideReason': 'Smoke',
+    }, commandKey());
+    final running = (await api.operation(id)).object('operation');
+    if (running['activity'] == 'SETUP') {
+      await api.operate(id, 'setup-done', {}, commandKey());
+    }
+    await api.operate(id, 'pause', {'reason': 'Smoke'}, commandKey());
+    await api.operate(id, 'resume', {'overrideReason': 'Smoke'}, commandKey());
+    final key = commandKey();
+    final part = {'goodQty': 10, 'scrapQty': 1, 'notes': 'Smoke scrap'};
+    await api.operate(id, 'report', part, key);
+    await api.operate(id, 'report', part, key);
+    final reported = (await api.operation(id)).object('operation');
+    check(reported['good_qty'] == 10, 'Report replay');
+    final done = await api.operate(id, 'finish', {
+      'goodQty': 0,
+      'scrapQty': 0,
+      'notes': '',
+    }, commandKey());
+    check(done['status'] == 'DONE', 'Operation');
+    final planned = repairs.firstWhere(
+      (row) => row['status'] == 'SCHEDULED',
+    )['id'];
+    try {
+      await api.repair(planned, 'start', {}, commandKey());
+      await api.repair(planned, 'progress', {
+        'checklist': [
+          {'index': 0, 'result': 'PASS'},
+        ],
+      }, commandKey());
+      check(
+        (await api.workOrder(planned)).rows('checklist').first['result'] ==
+            'PASS',
+        'Checklist',
+      );
+    } on ErpError catch (e) {
+      stdout.writeln('Scheduled work was not started: ${e.message}');
+    }
+    stdout.writeln('Orders, quality, maintenance and shop floor passed');
+    return;
+  }
+  throw StateError('No free work center with a ready operation');
+}
+
+Future<void> draftDemo(ErpApi api, Json line) async {
+  final draft = {
+    'supplierId': (await api.browse(
+      BusinessView.suppliers,
+    )).rows('items').first['id'],
+    'dueDate': line['expected_date'],
+    'notes': 'Smoke',
+    'lines': [
+      {
+        'itemId': line['item_id'],
+        'quantity': line['suggested_purchase_quantity'],
+        'unit': line['purchase_unit'],
+        'unitCost': line['po_unit_cost'],
+        'expectedDate': line['expected_date'],
+      },
+    ],
+  };
+  final key = commandKey();
+  final order = await api.draftOrder(draft, key);
+  check(
+    (await api.draftOrder(draft, key))['id'] == order['id'],
+    'Draft order replay',
+  );
+  await api.submitOrder(order['id'], commandKey());
+  check(
+    (await api.order(order['id'])).object('order')['status'] != 'DRAFT',
+    'Submit order',
+  );
 }

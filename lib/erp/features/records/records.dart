@@ -5,6 +5,7 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 import '../sales/receipt.dart';
 import '../stock/scanner.dart';
@@ -129,13 +130,13 @@ class _RecordsState extends State<Records> {
     final approved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
-            _Purchase(api: widget.api, user: widget.user, id: order['id']),
+            PurchasePage(api: widget.api, user: widget.user, id: order['id']),
       ),
     );
     if (!mounted) return;
     if (approved == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${order.label("number")} approved')),
+        SnackBar(content: Words('${order.label("number")} approved')),
       );
     }
     await load();
@@ -172,7 +173,7 @@ class _RecordsState extends State<Records> {
                     if (widget.section == Section.inventory &&
                         Access(widget.user).scan)
                       IconButton(
-                        tooltip: 'Scan barcode',
+                        tooltip: tr('Scan barcode'),
                         onPressed: scan,
                         icon: const Icon(Icons.qr_code_scanner),
                       ),
@@ -185,12 +186,12 @@ class _RecordsState extends State<Records> {
                   onSubmitted: (_) => load(),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: hint,
+                    hintText: tr(hint),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: search.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: tr('Clear search'),
                             icon: const Icon(Icons.close),
                             onPressed: () {
                               search.clear();
@@ -209,7 +210,7 @@ class _RecordsState extends State<Records> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: FilterChip(
-                      label: const Text('Awaiting approval'),
+                      label: const Words('Awaiting approval'),
                       selected: pending,
                       onSelected: (value) {
                         pending = value;
@@ -245,7 +246,7 @@ class _RecordsState extends State<Records> {
           if (next != null) {
             return OutlinedButton(
               onPressed: () => load(more: true),
-              child: const Text('Load more'),
+              child: const Words('Load more'),
             );
           }
           return const SizedBox.shrink();
@@ -332,7 +333,7 @@ class _RecordsState extends State<Records> {
                     (num.tryParse(row.label('available')) ?? 0) > 0)
                   TextButton.icon(
                     icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Transfer'),
+                    label: const Words('Transfer'),
                     onPressed: () async {
                       await Navigator.push(
                         context,
@@ -366,20 +367,24 @@ class _RecordsState extends State<Records> {
   }
 }
 
-class _Purchase extends StatefulWidget {
-  const _Purchase({required this.api, required this.user, required this.id});
+/// One purchase order. Pops true once it is approved here.
+class PurchasePage extends StatefulWidget {
+  const PurchasePage({
+    super.key,
+    required this.api,
+    required this.user,
+    required this.id,
+  });
   final ErpApi api;
   final Json user;
   final String id;
   @override
-  State<_Purchase> createState() => _PurchaseState();
+  State<PurchasePage> createState() => _PurchasePageState();
 }
 
-class _PurchaseState extends State<_Purchase> {
+class _PurchasePageState extends State<PurchasePage> with Commands {
   late Future<Json> detail = read();
   final key = commandKey();
-  bool posting = false;
-  String? error;
   List<Json> policies = [];
 
   Future<Json> read() async {
@@ -396,23 +401,53 @@ class _PurchaseState extends State<_Purchase> {
     return data;
   }
 
+  @override
+  void reload() => setState(() {
+    detail = read();
+  });
+
+  Future<void> submit(Json order) async {
+    if (!await confirm(
+      context,
+      'Submit ${order.label("number")}?',
+      '${order.label("supplier")}\n${_money(widget.user, order, "total")}\n\nAn approver reviews the order before goods can be received.',
+      'Submit',
+    )) {
+      return;
+    }
+    final result = await send(
+      'submit',
+      {},
+      (key) => widget.api.submitOrder(widget.id, key),
+      null,
+    );
+    if (result != null && mounted) {
+      notifyUser(
+        context,
+        result['status'] == 'APPROVED'
+            ? 'Order approved by the approval policy'
+            : 'Order submitted for approval',
+      );
+    }
+  }
+
   Future<void> approve(Json order) async {
     if (posting) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Approve ${order.label("number")}?'),
-        content: Text(
+        title: Words('Approve ${order.label("number")}?'),
+        content: Words(
           '${widget.user.object("company").label("name")}\n${order.label("supplier")}\n${_money(widget.user, order, "total")}\n\nThis authorizes receiving goods against this purchase order.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const Words('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Approve'),
+            child: const Words('Approve'),
           ),
         ],
       ),
@@ -442,7 +477,7 @@ class _PurchaseState extends State<_Purchase> {
   Widget build(BuildContext context) => PopScope(
     canPop: !posting,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Purchase order')),
+      appBar: AppBar(title: const Words('Purchase order')),
       body: SafeArea(
         child: FutureBuilder<Json>(
           future: detail,
@@ -481,7 +516,8 @@ class _PurchaseState extends State<_Purchase> {
                   '${order.label("status")}  ·  Due ${order.label("due_date")}',
                 ),
                 const SizedBox(height: 8),
-                Txt('Submitted by ${order.label("submitted_by_name")}'),
+                if (order['submitted_by'] != null)
+                  Txt('Submitted by ${order.label("submitted_by_name")}'),
                 if (order['notes'] != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -525,7 +561,7 @@ class _PurchaseState extends State<_Purchase> {
                     ['APPROVED', 'PARTIAL'].contains(order['status']))
                   FilledButton.icon(
                     icon: const Icon(Icons.move_to_inbox),
-                    label: const Text('Receive goods'),
+                    label: const Words('Receive goods'),
                     onPressed: () async {
                       final changed = await Navigator.push<bool>(
                         context,
@@ -544,10 +580,21 @@ class _PurchaseState extends State<_Purchase> {
                       }
                     },
                   ),
+                if (order['status'] == 'DRAFT' && Access(widget.user).orders)
+                  order['supplier_id'] == null
+                      ? const Txt(
+                          'Choose a supplier on the web before submitting this order.',
+                        )
+                      : FilledButton(
+                          onPressed: posting || lines.isEmpty
+                              ? null
+                              : () => submit(order),
+                          child: const Words('Submit for approval'),
+                        ),
                 if (canApprove)
                   FilledButton(
                     onPressed: posting ? null : () => approve(order),
-                    child: Text(posting ? 'Submitting…' : 'Approve order'),
+                    child: Words(posting ? 'Submitting…' : 'Approve order'),
                   )
                 else if (order['status'] == 'SUBMITTED')
                   const Txt(

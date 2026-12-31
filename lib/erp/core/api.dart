@@ -298,9 +298,17 @@ class ErpApi {
     String? cursor,
     String? from,
     String? to,
+    Json? branch,
+    bool openOnly = false,
   }) => _send(
     view.path,
     query: {
+      if (openOnly) 'status': ?view.open,
+      if (branch != null)
+        if (view == BusinessView.tillSales)
+          'branchId': branch.label('id')
+        else
+          'warehouseId': branch.label('stock_warehouse_id'),
       if (view.period == Period.range) ...{'from': ?from, 'to': ?to},
       if (view.period == Period.asOf) 'asOf': ?to,
       if (view == BusinessView.suppliers) 'type': 'SUPPLIER',
@@ -330,6 +338,51 @@ class ErpApi {
     if (result['status'] != 'CLOSED') throw invalidReply;
   }
 
+  /// Sends one command on a record. The ERP answers with the changed record.
+  Future<Json> _command(String path, Json body, String key) async {
+    final result = await _post(path, body, key: key);
+    if (result['id'] is! String) throw invalidReply;
+    return result;
+  }
+
+  Future<Json> draftOrder(Json body, String key) =>
+      _command('purchases/orders', body, key);
+  Future<Json> submitOrder(String id, String key) =>
+      _command('purchases/orders/${Uri.encodeComponent(id)}/submit', {}, key);
+  Future<Json> inspection(String id) =>
+      _send('quality/inspections/${Uri.encodeComponent(id)}/plan');
+  Future<Json> inspect(String id, Json body, String key) =>
+      _command('quality/${Uri.encodeComponent(id)}/inspect', body, key);
+  Future<Json> machines() => _send('maintenance/machines');
+  Future<Json> workOrder(String id) =>
+      _send('maintenance/work-orders/${Uri.encodeComponent(id)}');
+  Future<Json> requestRepair(Json body, String key) =>
+      _command('maintenance/work-orders', body, key);
+
+  /// [action] is approve, start, progress, labour, complete or cancel.
+  Future<Json> repair(String id, String action, Json body, String key) =>
+      _command(
+        'maintenance/work-orders/${Uri.encodeComponent(id)}/$action',
+        body,
+        key,
+      );
+  Future<Json> reportDowntime(Json body, String key) =>
+      _command('maintenance/downtime', body, key);
+  Future<Json> closeDowntime(String id, Json body, String key) => _command(
+    'maintenance/downtime/${Uri.encodeComponent(id)}/close',
+    body,
+    key,
+  );
+  Future<Json> workCenters() => _send('operations/work-centers');
+  Future<Json> workQueue(String machineId) =>
+      _send('operations/queue', query: {'machineId': machineId, 'limit': '50'});
+  Future<Json> operation(String id) =>
+      _send('operations/${Uri.encodeComponent(id)}');
+
+  /// [action] is start, pause, resume, setup-done, report or finish.
+  Future<Json> operate(String id, String action, Json body, String key) =>
+      _command('operations/${Uri.encodeComponent(id)}/$action', body, key);
+
   Future<Json> myWork() => _send('workforce/me');
   Future<Json> timesheet(String employeeId, String week) => _send(
     'workforce/timesheets/${Uri.encodeComponent(employeeId)}',
@@ -337,23 +390,23 @@ class ErpApi {
   );
   Future<Json> leaveTypes() => _send('workforce/leave/types');
   Future<Json> clockIn(String key) =>
-      _post('workforce/attendance/clock-in', {}, key: key);
-  Future<Json> clockOut(String id, int breakMinutes, String key) => _post(
+      _command('workforce/attendance/clock-in', {}, key);
+  Future<Json> clockOut(String id, int breakMinutes, String key) => _command(
     'workforce/attendance/${Uri.encodeComponent(id)}/clock-out',
     {'breakMinutes': breakMinutes},
-    key: key,
+    key,
   );
   Future<Json> submitTimesheet(String employeeId, String week, String key) =>
-      _post('workforce/timesheets/submit', {
+      _command('workforce/timesheets/submit', {
         'employeeId': employeeId,
         'weekStart': week,
-      }, key: key);
+      }, key);
   Future<Json> requestLeave(Json body, String key) =>
-      _post('workforce/leave/requests', body, key: key);
-  Future<Json> cancelLeave(String id, String key) => _post(
+      _command('workforce/leave/requests', body, key);
+  Future<Json> cancelLeave(String id, String key) => _command(
     'workforce/leave/requests/${Uri.encodeComponent(id)}/cancel',
     {},
-    key: key,
+    key,
   );
 
   Future<Json> state() => _send('state', query: {'days': '7'});
@@ -716,6 +769,16 @@ enum BusinessView {
   final String? detailPath;
   final String title, path, collection;
   final bool paged, searchable;
+
+  /// The status of records that still need work, on lists that can show only those.
+  String? get open => switch (this) {
+    inspections => 'PENDING',
+    nonconformances || maintenance || downtime => 'OPEN',
+    _ => null,
+  };
+
+  /// The ERP can narrow these to one branch.
+  bool get byBranch => const [tillSales, waste, expiry].contains(this);
 }
 
 /// Presentation only. Every read and command remains authorized by the server.
@@ -836,6 +899,18 @@ class Access {
       !scoped &&
       includes('POS') &&
       const ['ADMIN', 'SALES', 'FINANCE', 'CASHIER'].contains(user['role']);
+  bool _oneOf(List<String> roles) =>
+      user['role'] == 'ADMIN' || roles.contains(user['role']);
+  bool get inspects =>
+      canBrowse(BusinessView.inspections) && _oneOf(['QUALITY']);
+  bool get reportsProblems =>
+      canBrowse(BusinessView.maintenance) &&
+      _oneOf(['OPERATOR', 'PLANNER', 'MAINTENANCE']);
+  bool get plansRepairs => reportsProblems && _oneOf(['PLANNER']);
+  bool get repairs => reportsProblems && _oneOf(['MAINTENANCE']);
+  bool get operates =>
+      canBrowse(BusinessView.production) && _oneOf(['OPERATOR', 'PLANNER']);
+  bool get mayOverrideSkill => _oneOf(['PLANNER']);
   bool get myTime => includes('WORKFORCE');
   bool get reports => receipts && user['role'] != 'CASHIER';
   bool mayApprove(Json order, List<Json> policies) {

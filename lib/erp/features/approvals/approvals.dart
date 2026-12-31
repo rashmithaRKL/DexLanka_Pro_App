@@ -4,6 +4,7 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/format.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 /// Finance, stock, factory and staff documents waiting for a second person.
@@ -15,7 +16,7 @@ class ApprovalsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Approvals')),
+    appBar: AppBar(title: const Words('Approvals')),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -175,7 +176,7 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
         children: [
           Expanded(child: Txt(kind.title, size: 18, weight: semi)),
           IconButton(
-            tooltip: 'Refresh ${kind.title.toLowerCase()}',
+            tooltip: tr('Refresh ${kind.title.toLowerCase()}'),
             onPressed: posting == null ? reload : null,
             icon: const Icon(Icons.refresh),
           ),
@@ -248,7 +249,7 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
                         onPressed: posting == null
                             ? () => decide(row, approve: false)
                             : null,
-                        child: Text(kind.decline!),
+                        child: Words(kind.decline!),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -258,7 +259,7 @@ class _ApprovalGroupState extends State<_ApprovalGroup> {
                       onPressed: posting == null
                           ? () => decide(row, approve: true)
                           : null,
-                      child: Text(
+                      child: Words(
                         posting == row['id'] ? 'Submitting…' : 'Approve',
                       ),
                     ),
@@ -302,17 +303,17 @@ class _DecisionDialogState extends State<_DecisionDialog> {
     final action = widget.approve ? 'Approve' : widget.kind.decline!;
     final ready = widget.approve || reason.text.trim().length >= 5;
     return AlertDialog(
-      title: Text('$action ${widget.kind.singular}?'),
+      title: Words('$action ${widget.kind.singular}?'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.summary),
+            Words(widget.summary),
             if (widget.approve && widget.kind.document != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(widget.kind.effect),
+                child: Words(widget.kind.effect),
               ),
             if (!widget.approve)
               TextField(
@@ -322,9 +323,9 @@ class _DecisionDialogState extends State<_DecisionDialog> {
                 minLines: 1,
                 maxLines: 3,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'Reason',
-                  helperText: 'At least 5 characters',
+                decoration: InputDecoration(
+                  labelText: tr('Reason'),
+                  helperText: tr('At least 5 characters'),
                 ),
               ),
           ],
@@ -333,13 +334,13 @@ class _DecisionDialogState extends State<_DecisionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Go back'),
+          child: const Words('Go back'),
         ),
         FilledButton(
           onPressed: ready
               ? () => Navigator.pop(context, reason.text.trim())
               : null,
-          child: Text(action),
+          child: Words(action),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 
 typedef _Line = ({String title, String value, String? note});
@@ -37,7 +38,7 @@ class DetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(view.title)),
+    appBar: AppBar(title: Words(view.title)),
     body: SafeArea(
       child: LoadPanel<Json>(
         load: read,

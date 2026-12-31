@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
 import '../../core/device.dart';
 import 'scanner.dart';
@@ -225,16 +226,16 @@ class _StockEntryState extends State<StockEntry> {
     canPop: !busy,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(count ? 'Count stock' : 'Receive goods'),
+        title: Words(count ? 'Count stock' : 'Receive goods'),
         actions: [
           IconButton(
-            tooltip: 'Save blank form for offline use',
+            tooltip: tr('Save blank form for offline use'),
             onPressed: busy ? null : prepare,
             icon: const Icon(Icons.download_for_offline_outlined),
           ),
           if (!count && Access(widget.store.user).scan)
             IconButton(
-              tooltip: 'Scan delivery',
+              tooltip: tr('Scan delivery'),
               onPressed: busy ? null : scan,
               icon: const Icon(Icons.qr_code_scanner),
             ),
@@ -259,7 +260,7 @@ class _StockEntryState extends State<StockEntry> {
                     ),
                     if (!count) ...[
                       if (destinations.isEmpty)
-                        const Text(
+                        const Words(
                           'No active receiving warehouse is available.',
                         ),
                       Picker(
@@ -271,8 +272,8 @@ class _StockEntryState extends State<StockEntry> {
                       TextField(
                         controller: note,
                         maxLength: 120,
-                        decoration: const InputDecoration(
-                          labelText: 'Delivery note',
+                        decoration: InputDecoration(
+                          labelText: tr('Delivery note'),
                         ),
                       ),
                     ],
@@ -299,7 +300,7 @@ class _StockEntryState extends State<StockEntry> {
                           decimal: true,
                         ),
                         decoration: InputDecoration(
-                          labelText: count ? 'Counted' : 'Received',
+                          labelText: tr(count ? 'Counted' : 'Received'),
                           suffixText: row.label('uom'),
                         ),
                       ),
@@ -308,17 +309,17 @@ class _StockEntryState extends State<StockEntry> {
                           initialValue: lots[id],
                           maxLength: 80,
                           onChanged: (s) => lots[id] = s,
-                          decoration: const InputDecoration(
-                            labelText: 'Supplier lot (optional)',
+                          decoration: InputDecoration(
+                            labelText: tr('Supplier lot (optional)'),
                             counterText: '',
                           ),
                         ),
                         TextFormField(
                           initialValue: expiry[id],
                           onChanged: (s) => expiry[id] = s,
-                          decoration: const InputDecoration(
-                            labelText: 'Expiry (optional)',
-                            hintText: 'YYYY-MM-DD',
+                          decoration: InputDecoration(
+                            labelText: tr('Expiry (optional)'),
+                            hintText: tr('YYYY-MM-DD'),
                           ),
                         ),
                       ],
@@ -344,14 +345,14 @@ class _StockEntryState extends State<StockEntry> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: busy ? null : () => save(false),
-                      child: const Text('Save offline'),
+                      child: const Words('Save offline'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       onPressed: busy ? null : () => save(true),
-                      child: Text(count ? 'Send counts' : 'Receive'),
+                      child: Words(count ? 'Send counts' : 'Receive'),
                     ),
                   ),
                 ],

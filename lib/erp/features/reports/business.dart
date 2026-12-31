@@ -3,7 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
 import '../../core/api.dart';
+import '../../core/language.dart';
 import '../../core/components.dart';
+import '../maintenance/report_problem.dart';
+import '../maintenance/work_order.dart';
+import '../production/shop_floor.dart';
+import '../purchasing/draft_order.dart';
+import '../quality/inspection.dart';
+import '../records/records.dart';
 import '../sales/till_session.dart';
 import 'detail.dart';
 
@@ -50,10 +57,25 @@ class BusinessMenu extends StatelessWidget {
       ],
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports and directories')),
+      appBar: AppBar(title: const Words('Reports and directories')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (access.operates) ...[
+            DexCard(
+              child: ListTile(
+                leading: const IconTile(Icons.precision_manufacturing_outlined),
+                title: const Words('Shop floor'),
+                subtitle: const Words('Start, pause and report operations'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ShopFloorPage(api, access)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
           for (final group in groups.entries)
             if (group.value.any(access.canBrowse)) ...[
               Txt.eyebrow(group.key, color: context.colors.text2),
@@ -63,7 +85,7 @@ class BusinessMenu extends StatelessWidget {
                   children: [
                     for (final view in group.value.where(access.canBrowse))
                       ListTile(
-                        title: Text(view.title),
+                        title: Words(view.title),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.push(
                           context,
@@ -92,7 +114,7 @@ class BusinessPage extends StatefulWidget {
   State<BusinessPage> createState() => _BusinessPageState();
 }
 
-class _BusinessPageState extends State<BusinessPage> {
+class _BusinessPageState extends State<BusinessPage> with Commands {
   BusinessView get view => widget.view;
   final query = TextEditingController();
   final scroll = ScrollController();
@@ -102,7 +124,104 @@ class _BusinessPageState extends State<BusinessPage> {
   bool margin = false;
   DateTimeRange? range;
   DateTime? asOf;
+  List<Json> branches = [];
+  Json? branch;
+  bool openOnly = true;
   late Future<Json> future = load();
+
+  @override
+  void initState() {
+    super.initState();
+    if (view.byBranch && widget.access.inventory) findBranches();
+  }
+
+  /// Without the branch list the page still shows the whole company.
+  Future<void> findBranches() async {
+    try {
+      final found = (await widget.api.branches())
+          .rows('branches')
+          .where((row) => row['active'] != false)
+          .where(
+            (row) =>
+                view == BusinessView.tillSales ||
+                row['stock_warehouse_id'] is String,
+          )
+          .toList();
+      if (mounted) setState(() => branches = found);
+    } on ErpError {
+      // The filter is optional.
+    }
+  }
+
+  Future<void> show(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    if (mounted) reload();
+  }
+
+  Future<void> draft(Json group, String asOf) async {
+    final id = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            DraftOrderPage(widget.api, widget.access.user, group, asOf),
+      ),
+    );
+    if (id == null || !mounted) return;
+    await show(PurchasePage(api: widget.api, user: widget.access.user, id: id));
+  }
+
+  Future<void> closeDowntime(Json row) async {
+    final id = row['id'];
+    if (id is! String) return;
+    final answers = await askFor(
+      context,
+      'Close this downtime?',
+      '${row.label("machine")} is running again from now.',
+      const [Ask('Notes (optional)', max: 1000)],
+      'Close downtime',
+    );
+    if (answers == null || !mounted) return;
+    final body = {'notes': answers.single};
+    await send(
+      'close/$id',
+      body,
+      (key) => widget.api.closeDowntime(id, body, key),
+      'Downtime closed',
+    );
+  }
+
+  /// The step this role can take on a listed record.
+  (String, VoidCallback)? action(Json row, String asOf) {
+    final access = widget.access;
+    final id = row['id'];
+    if (view == BusinessView.reorder) {
+      return ('Create draft order', () => draft(row, asOf));
+    }
+    if (id is! String) return null;
+    return switch (view) {
+      BusinessView.inspections
+          when access.inspects && row['status'] == 'PENDING' =>
+        ('Record result', () => show(InspectionPage(widget.api, id))),
+      BusinessView.maintenance => (
+        'Open work',
+        () => show(WorkOrderPage(widget.api, access, id)),
+      ),
+      BusinessView.downtime
+          when access.reportsProblems &&
+              row['status'] == 'OPEN' &&
+              row['work_order_id'] == null =>
+        ('Close downtime', () => closeDowntime(row)),
+      BusinessView.sessions => (
+        'Open details',
+        () => show(TillSessionPage(widget.api, access.user, id)),
+      ),
+      _ when view.detailPath != null => (
+        'Open details',
+        () => show(DetailPage(widget.api, access.user, view, id)),
+      ),
+      _ => null,
+    };
+  }
 
   Future<Json> load() async {
     if (!widget.access.canBrowse(view)) {
@@ -118,6 +237,8 @@ class _BusinessPageState extends State<BusinessPage> {
           : asOf == null
           ? null
           : isoDay(asOf!),
+      branch: branch,
+      openOnly: openOnly && view.open != null,
     );
     final records = data.rows(view.collection);
     if (view.collection == 'sections') {
@@ -134,6 +255,7 @@ class _BusinessPageState extends State<BusinessPage> {
     return data;
   }
 
+  @override
   void reload() {
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() {
@@ -187,18 +309,73 @@ class _BusinessPageState extends State<BusinessPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(view.title),
+      title: Words(view.title),
       actions: [
         IconButton(
           onPressed: reload,
           icon: const Icon(Icons.refresh),
-          tooltip: 'Refresh',
+          tooltip: tr('Refresh'),
         ),
       ],
     ),
+    floatingActionButton:
+        widget.access.reportsProblems &&
+            const [
+              BusinessView.maintenance,
+              BusinessView.downtime,
+            ].contains(view)
+        ? FloatingActionButton.extended(
+            onPressed: () => show(
+              ReportProblemPage(
+                widget.api,
+                downtime: view == BusinessView.downtime,
+              ),
+            ),
+            icon: const Icon(Icons.add),
+            label: Words(
+              view == BusinessView.downtime
+                  ? 'Report downtime'
+                  : 'Request a repair',
+            ),
+          )
+        : null,
     body: SafeArea(
       child: Column(
         children: [
+          if (branches.length > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Picker(
+                'Branch',
+                {
+                  '': 'All branches',
+                  for (final row in branches)
+                    row.label('id'): row.label('name'),
+                },
+                branch?.label('id') ?? '',
+                (value) {
+                  branch = branches
+                      .where((row) => row['id'] == value)
+                      .firstOrNull;
+                  restart();
+                },
+              ),
+            ),
+          if (view.open != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: true, label: Words('Open')),
+                  ButtonSegment(value: false, label: Words('All')),
+                ],
+                selected: {openOnly},
+                onSelectionChanged: (set) {
+                  openOnly = set.single;
+                  restart();
+                },
+              ),
+            ),
           if (view.paged && view.searchable)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -207,7 +384,7 @@ class _BusinessPageState extends State<BusinessPage> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: findRecords,
                 decoration: InputDecoration(
-                  hintText: 'Search ${view.title.toLowerCase()}',
+                  hintText: tr('Search ${view.title.toLowerCase()}'),
                   prefixIcon: IconButton(
                     icon: const Icon(Icons.search),
                     onPressed: () => findRecords(query.text),
@@ -231,7 +408,7 @@ class _BusinessPageState extends State<BusinessPage> {
                     child: OutlinedButton.icon(
                       onPressed: pickPeriod,
                       icon: const Icon(Icons.date_range, size: 18),
-                      label: Text(
+                      label: Words(
                         range != null
                             ? '${isoDay(range!.start)} to ${isoDay(range!.end)}'
                             : asOf != null
@@ -244,7 +421,7 @@ class _BusinessPageState extends State<BusinessPage> {
                   ),
                   if (range != null || asOf != null)
                     IconButton(
-                      tooltip: 'Clear dates',
+                      tooltip: tr('Clear dates'),
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         range = null;
@@ -300,18 +477,20 @@ class _BusinessPageState extends State<BusinessPage> {
       if (data['to'] != null) 'to ${data.label("to")}',
       if (data['asOf'] != null) 'as of ${data.label("asOf")}',
       if (view.paged && data['total'] != null) '${data.label("total")} results',
-    ].join('  ');
+    ].join('  ·  ');
     return ListView(
       controller: scroll,
-      padding: const EdgeInsets.all(16),
+      // Leaves room for the button over the end of the list.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
+        errorLine,
         Txt(contextLine, color: context.colors.text2, size: 13),
         const SizedBox(height: 12),
         if (view == BusinessView.branches) ...[
           SegmentedButton<bool>(
             segments: const [
-              ButtonSegment(value: false, label: Text('Net sales')),
-              ButtonSegment(value: true, label: Text('Margin')),
+              ButtonSegment(value: false, label: Words('Net sales')),
+              ButtonSegment(value: true, label: Words('Margin')),
             ],
             selected: {margin},
             onSelectionChanged: (set) => setState(() => margin = set.single),
@@ -319,7 +498,7 @@ class _BusinessPageState extends State<BusinessPage> {
           const SizedBox(height: 12),
         ],
         if (data['balanced'] == false)
-          Text(
+          Words(
             'Out of balance. Review the ledger.',
             style: TextStyle(color: context.colors.dangerInk),
           ),
@@ -374,9 +553,9 @@ class _BusinessPageState extends State<BusinessPage> {
           ),
           const SizedBox(height: 16),
         ],
-        if (rows.isEmpty) const Center(child: Text('No matching records')),
+        if (rows.isEmpty) const Center(child: Words('No matching records')),
         for (final row in rows) ...[
-          card(row, metric),
+          card(row, metric, data.label('asOf', '')),
           const SizedBox(height: 8),
         ],
         if (view.paged && (previous.isNotEmpty || next != null))
@@ -390,9 +569,9 @@ class _BusinessPageState extends State<BusinessPage> {
                         cursor = previous.removeLast();
                         reload();
                       },
-                child: const Text('Previous'),
+                child: const Words('Previous'),
               ),
-              Text('Page ${previous.length + 1}'),
+              Words('Page ${previous.length + 1}'),
               TextButton(
                 onPressed: next == null
                     ? null
@@ -401,7 +580,7 @@ class _BusinessPageState extends State<BusinessPage> {
                         cursor = next;
                         reload();
                       },
-                child: const Text('Next'),
+                child: const Words('Next'),
               ),
             ],
           ),
@@ -446,7 +625,7 @@ class _BusinessPageState extends State<BusinessPage> {
     ),
   );
 
-  Widget card(Json row, String metric) {
+  Widget card(Json row, String metric, String asOf) {
     final title = switch (view) {
       BusinessView.production ||
       BusinessView.sales ||
@@ -720,14 +899,15 @@ class _BusinessPageState extends State<BusinessPage> {
       return row.label(key);
     }
 
+    final step = action(row, asOf);
     return DexCard(
       child: ExpansionTile(
         key: ValueKey((
           view,
           row['id'] ?? row['branch_id'] ?? row['key'] ?? title,
         )),
-        title: Text(title),
-        subtitle: Text(summary),
+        title: Words(title),
+        subtitle: Words(summary),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
           for (final field in details)
@@ -746,31 +926,12 @@ class _BusinessPageState extends State<BusinessPage> {
                 money(line, 'estimated_value'),
               ),
             ],
-          if (view.detailPath != null && row['id'] is String)
+          if (step != null)
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => view == BusinessView.sessions
-                          ? TillSessionPage(
-                              widget.api,
-                              widget.access.user,
-                              row['id'],
-                            )
-                          : DetailPage(
-                              widget.api,
-                              widget.access.user,
-                              view,
-                              row['id'],
-                            ),
-                    ),
-                  );
-                  if (mounted && view == BusinessView.sessions) reload();
-                },
-                child: const Text('Open details'),
+                onPressed: posting ? null : step.$2,
+                child: Words(step.$1),
               ),
             ),
         ],

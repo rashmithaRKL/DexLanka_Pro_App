@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/basics.dart';
+import '../../core/language.dart';
 import '../../core/api.dart';
 
 class BarcodePage extends StatefulWidget {
@@ -51,7 +52,9 @@ class _BarcodePageState extends State<BarcodePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.serial ? 'Scan serial' : 'Scan barcode')),
+    appBar: AppBar(
+      title: Words(widget.serial ? 'Scan serial' : 'Scan barcode'),
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
@@ -62,7 +65,7 @@ class _BarcodePageState extends State<BarcodePage> {
               child: camera
                   ? MobileScanner(
                       errorBuilder: (_, error) => const Center(
-                        child: Text(
+                        child: Words(
                           'Camera unavailable. Enter the code below.',
                         ),
                       ),
@@ -77,7 +80,7 @@ class _BarcodePageState extends State<BarcodePage> {
                             ? null
                             : () => setState(() => camera = true),
                         icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Open camera'),
+                        label: const Words('Open camera'),
                       ),
                     ),
             ),
@@ -88,8 +91,8 @@ class _BarcodePageState extends State<BarcodePage> {
             enabled: !busy,
             onSubmitted: lookup,
             autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Barcode',
+            decoration: InputDecoration(
+              labelText: tr('Barcode'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -101,7 +104,7 @@ class _BarcodePageState extends State<BarcodePage> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: busy ? null : () => lookup(field.text),
-            child: Text(
+            child: Words(
               busy
                   ? 'Looking up…'
                   : widget.serial
