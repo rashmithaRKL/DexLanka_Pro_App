@@ -5,6 +5,7 @@ import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/language.dart';
 import '../../core/components.dart';
+import '../printing/print_receipt.dart';
 
 /// Read-only copy of a till receipt. Refunds and voids stay on the till.
 class ReceiptPage extends StatelessWidget {
@@ -125,6 +126,7 @@ class ReceiptPage extends StatelessWidget {
               color: c.dangerInk,
             ),
           ),
+        if (Access(user).canReprint) PrintReceiptButton(api, user, sale),
       ],
     );
   }

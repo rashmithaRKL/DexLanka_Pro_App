@@ -15,6 +15,8 @@ DexLanka Pro is the mobile app for companies that use the DexLanka ERP. [Company
 - **Fingerprint or face.** Used only if you turn on biometric unlock. The phone checks it and tells the app yes or no.
   The app never receives your fingerprint or face.
 
+- **Your local network.** Used only to find your receipt printer and print to it. Receipts go straight from the phone to
+  the printer.
 - **Crash reports.** When the app fails unexpectedly, it sends a report to Google Firebase Crashlytics: the kind of
   failure, the place in the code, the phone model, the system version, the app version and a random installation number.
   Reports do not include your name, email, password or company records. Google keeps them for 90 days.
@@ -22,6 +24,7 @@ DexLanka Pro is the mobile app for companies that use the DexLanka ERP. [Company
 ## What stays on your phone
 
 - Your language choice.
+- The network address, hardware address and settings of the receipt printer you chose.
 - Your session, in the phone's protected storage, only if you turn on biometric unlock. Signing out removes it.
 - Stock work you saved while offline, until you send or delete it.
 

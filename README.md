@@ -68,6 +68,12 @@ Screens keep English wording. `tr()` and `Words` in `lib/erp/core/language.dart`
 - **Ask DexLanka** using the sparkle icon. The existing Ask ERP service returns questions, answers, facts and source references for your role. Follow-ups include up to three earlier exchanges. The mobile assistant does not execute actions. The server controls any external model use.
 - **Biometric unlock** is optional in Account. After enrolling a strong biometric on the device, enable it while signed in. A protected session cookie can resume an unexpired session after restarting the app. DexLanka Pro checks the identity with the ERP before displaying records. It never saves passwords or verification codes. Signing out or changing company or workspace clears the saved session.
 
+### Printers
+
+**Account → Printers** lists this phone's printers and whether each one is connected. Tap **Add a printer** to set one up. The printer must be on the same network, by cable or Wi-Fi. Choose it, print a test
+and confirm that the paper is right. **Print a copy** on a receipt then prints without asking again. Administrators,
+Sales and Cashiers can print copies, as on the web.
+
 ### Offline entry and sync
 
 While signed in, use the download icon in a receiving or counting form to prepare a blank copy. Open it under **Stock operations → Saved work** during a connection loss. Manual entry remains available. Camera product lookup requires connectivity. Save offline to keep completed entries in device-protected storage. If you restart the app, sign in online to the original account and company before reopening work.

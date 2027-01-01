@@ -467,6 +467,19 @@ class ErpApi {
       _page('pos/sales', search, before);
   Future<Json> receipt(String id) =>
       _send('pos/sales/${Uri.encodeComponent(id)}');
+
+  /// Records one more copy and answers the receipt to print. The same [key] does not
+  /// count it twice.
+  Future<Json> reprint(String id, String reason, String key) async {
+    final result = await _post('pos/sales/${Uri.encodeComponent(id)}/reprint', {
+      'reason': reason,
+    }, key: key);
+    if (result.object('sale')['id'] != id || result['copy'] != true) {
+      throw invalidReply;
+    }
+    return result;
+  }
+
   Future<Json> lots({String search = '', String? before}) =>
       _page('inventory/lots', search, before);
   Future<Json> orders({
@@ -992,6 +1005,7 @@ class Access {
   bool get mayOverrideSkill => _oneOf(['PLANNER']);
   bool get myTime =>
       !scoped && includes('WORKFORCE') && user['role'] != 'CASHIER';
+  bool get canReprint => receipts && user['role'] != 'FINANCE';
   bool get reports => receipts && user['role'] != 'CASHIER';
   bool mayApprove(Json order, List<Json> policies) {
     if (!orders ||

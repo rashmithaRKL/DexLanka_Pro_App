@@ -6,6 +6,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan product barcodes to look up items and receive stock.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Find your receipt printer on the Wi-Fi and print to it.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your saved DexLanka Pro session on this device.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

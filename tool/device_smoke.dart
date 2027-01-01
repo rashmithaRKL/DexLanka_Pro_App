@@ -6,7 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:dexlanka_pro/erp/core/api.dart';
 import 'package:dexlanka_pro/erp/core/device.dart';
 import 'package:dexlanka_pro/theme/app_theme.dart';
+import 'package:dexlanka_pro/erp/core/printing/finder.dart';
+import 'package:dexlanka_pro/erp/core/printing/network.dart';
+import 'package:dexlanka_pro/erp/core/printing/saved_printer.dart';
 import 'package:dexlanka_pro/erp/features/approvals/approvals.dart';
+import 'package:dexlanka_pro/erp/features/printing/printer_page.dart';
+import 'package:dexlanka_pro/erp/features/printing/printers.dart';
+import 'package:dexlanka_pro/erp/features/printing/receipt_slip.dart';
 import 'package:dexlanka_pro/erp/features/home/attention.dart';
 import 'package:dexlanka_pro/erp/features/home/workspace.dart';
 import 'package:dexlanka_pro/erp/features/reports/business.dart';
@@ -38,7 +44,8 @@ class _DeviceCheckState extends State<DeviceCheck> {
   String step = 'Local test server';
 
   // Build with --dart-define=DEXLANKA_QA_FILE=<path on this Mac>. The file holds
-  // "account:page", where page is approvals, receipt, mytime, attention, a
+  // "account:page", where page is approvals, receipt, mytime, attention, printers, printer,
+  // print (needs tool/fake_printer.dart on this Mac), a
   // BusinessView name, or detail-<BusinessView name>.
   static const qaFile = String.fromEnvironment('DEXLANKA_QA_FILE');
   late final choice = qaFile.isEmpty
@@ -60,6 +67,9 @@ class _DeviceCheckState extends State<DeviceCheck> {
     'approvals' => ApprovalsPage(api, Access(me)),
     'receipt' => ReceiptPage(api, me, receipt!),
     'mytime' => MyTimePage(api),
+    'printers' => PrintersPage(me.object('tenant').label('name')),
+    'printer' => PrinterPage(me.object('tenant').label('name')),
+    'print' => PrintCheck(api, receipt!),
     'attention' => AttentionPage(api, Access(me), found),
     final name when name.startsWith('detail-') =>
       detail == BusinessView.sessions
@@ -112,7 +122,7 @@ class _DeviceCheckState extends State<DeviceCheck> {
       detail = BusinessView.values.byName(page!.substring(7));
       receipt = (await api.browse(detail!)).rows('items').first['id'];
     }
-    if (page == 'receipt') {
+    if (const ['receipt', 'print'].contains(page)) {
       receipt = (await api.receipts()).rows('items').first['id'];
     }
     if (account != 'admin') return me;
@@ -142,5 +152,52 @@ class _DeviceCheckState extends State<DeviceCheck> {
         child: screen(state.data!),
       );
     },
+  );
+}
+
+/// Finds the pretend printer of tool/fake_printer.dart on this Mac and prints a copy of
+/// a receipt and the test slip on it.
+class PrintCheck extends StatelessWidget {
+  const PrintCheck(this.api, this.sale, {super.key});
+  final ErpApi api;
+  final String sale;
+
+  Future<String> run() async {
+    final own = await wifiAddress();
+    final found = await PrinterFinder(
+      hosts: [own.address],
+      from: own,
+    ).find().last;
+    final printer = found.single;
+    await savePrinter(printer);
+    final located = await locatePrinter((await savedPrinter())!, () {});
+    final key = commandKey();
+    await api.reprint(sale, 'Check', key);
+    final copy = await api.reprint(sale, 'Check', key);
+    for (final language in ['EN', 'SI', 'TA']) {
+      copy.object('sale')['receipt_language'] = language;
+      await printRaster(
+        located,
+        await receiptSlip(copy, located.width).raster(),
+      );
+    }
+    await printRaster(
+      located,
+      await testSlip('Family Cakes', 384, '58 mm').raster(),
+    );
+    await removePrinter(printer);
+    return 'PRINTED on ${printer.name} ${printer.mac} ${printer.language?.name}, '
+        'copies ${copy.object("sale")["print_count"]}';
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: FutureBuilder(
+        future: run(),
+        builder: (_, state) =>
+            Text('${state.error ?? state.data ?? "Printing"}'),
+      ),
+    ),
   );
 }

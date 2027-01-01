@@ -8,6 +8,7 @@ import '../../core/api.dart';
 import '../../core/language.dart';
 import '../../core/components.dart';
 import '../approvals/approvals.dart';
+import '../printing/printers.dart';
 import '../records/records.dart';
 import '../../core/device.dart';
 import '../staff/my_time.dart';
@@ -289,6 +290,24 @@ class _WorkspaceState extends State<Workspace> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => BusinessMenu(widget.api, access),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (access.canReprint) ...[
+          DexCard(
+            child: ListTile(
+              leading: const IconTile(Icons.print_outlined),
+              title: const Words('Printers'),
+              subtitle: const Words('See which are connected, add or test one'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PrintersPage(me.object('tenant').label('name')),
                 ),
               ),
             ),

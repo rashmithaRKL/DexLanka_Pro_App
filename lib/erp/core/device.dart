@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'api.dart';
 
-const _storage = FlutterSecureStorage(
+const deviceStorage = FlutterSecureStorage(
   aOptions: AndroidOptions(
     resetOnError: false,
     storageNamespace: 'dexlanka_work',
@@ -16,7 +16,7 @@ const _storage = FlutterSecureStorage(
 /// The language choice stays on this device. Without storage it lasts one session.
 Future<String?> savedLanguage() async {
   try {
-    return await _storage.read(key: 'language');
+    return await deviceStorage.read(key: 'language');
   } catch (_) {
     return null;
   }
@@ -24,7 +24,7 @@ Future<String?> savedLanguage() async {
 
 Future<void> saveLanguage(String value) async {
   try {
-    await _storage.write(key: 'language', value: value);
+    await deviceStorage.write(key: 'language', value: value);
   } catch (_) {
     // The choice still applies until the app closes.
   }
@@ -52,16 +52,16 @@ class DeviceUnlock {
   String get marker => 'unlock.${Uri.encodeComponent(api.server.origin)}';
   Future<bool> enabled() async {
     try {
-      return await _storage.read(key: marker) != null;
+      return await deviceStorage.read(key: marker) != null;
     } catch (_) {
       return false;
     }
   }
 
   Future<void> forget() async {
-    final key = await _storage.read(key: marker);
+    final key = await deviceStorage.read(key: marker);
     if (key == null) return;
-    await _storage.delete(key: marker);
+    await deviceStorage.delete(key: marker);
     await _protected.delete(key: key);
   }
 
@@ -75,11 +75,11 @@ class DeviceUnlock {
     }
     final key = commandKey();
     await _protected.write(key: key, value: cookie);
-    await _storage.write(key: marker, value: key);
+    await deviceStorage.write(key: marker, value: key);
   }
 
   Future<Json> unlock() async {
-    final key = await _storage.read(key: marker);
+    final key = await deviceStorage.read(key: marker);
     if (key == null) throw const ErpError('Sign in with your password.');
     final value = await _protected.read(key: key);
     if (value == null) {
@@ -92,7 +92,7 @@ class DeviceUnlock {
 /// Each entry is stored separately. Only the exact origin, tenant, company and
 /// user that created an entry can list, post or remove it.
 class WorkStore {
-  WorkStore(this.api, this.user, {this.storage = _storage});
+  WorkStore(this.api, this.user, {this.storage = deviceStorage});
   final ErpApi api;
   final Json user;
   final FlutterSecureStorage storage;

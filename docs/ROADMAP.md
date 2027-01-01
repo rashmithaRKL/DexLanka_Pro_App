@@ -23,6 +23,12 @@ orders, expiring stock, waste, financial reports and directories.
   meter readings.
 - **Shop floor**: work center queues; start, pause, resume, setup done, report and finish an operation.
 - **Branch filter** on till sales, waste and expiring stock.
+- **Receipt printing** on network printers without a driver or printer SDK (`lib/erp/core/printing/`). The phone finds
+  the printer, works out its command language, draws the receipt (Sinhala and Tamil included) and sends it to port 9100.
+  A printer whose address changed is found again by its hardware address. Each print is a COPY that the ERP records.
+  **Account → Printers** shows which printers are connected and which one prints receipts.
+  `tool/fake_printer.dart` saves jobs as pictures. Not included: USB and Bluetooth printers, AirPrint, and the DPL,
+  SBPL, PCL and PostScript languages.
 - **Crash reports** from released builds to the owner's Firebase project `dexlanka-pro` (`lib/erp/core/crash.dart`). They
   hold the kind of failure and the place in the code, never what the server sent. `tool/crash_check.dart` sends a test.
 - **Sinhala and Tamil**, chosen on the sign-in screen or in Account. `lib/erp/core/phrases.dart` holds the wording. Texts
@@ -39,5 +45,7 @@ orders, expiring stock, waste, financial reports and directories.
 
 - The Android upload key (README, "Release signing") and an Apple developer team for iOS.
 - Camera scanning and biometrics on a physical phone.
+- Printing on each printer model in use. Only the pretend printer has been tested.
+- When the Android target moves to 37: ask for the local network permission, or the printer search finds nothing.
 - A signed-in check on the hosted server by the owner.
 - The owner's review of `docs/PRIVACY.md`, then a public page for it: both stores ask for a link.
