@@ -27,6 +27,7 @@ The client appends `/api`. It allows HTTPS or HTTP on loopback for local tests. 
 | --- | --- |
 | Sign-in | Spring form login, CSRF bootstrap, session cookie rotation, MFA, expiry and sign-out. Session cookies stay in memory unless you enable biometric unlock. |
 | Home | The past seven Colombo business days of net POS sales and receipt counts across accessible workspace registers, operations metrics, low stock from the server snapshot and submitted purchase orders. Pull to refresh. |
+| Sell | The till, for administrators, sales staff and cashiers. Tap or scan products, take cash or card, give the change shown and print. |
 | Sales | Search receipts by number or customer. Tap a receipt for its items, payments and returns. Cashier access follows the server's receipt restrictions. |
 | Approvals | From Home, decide supplier payments, write-offs, leave requests and timesheets. Returning or rejecting needs a reason. You cannot decide your own documents. |
 | Stock | Search lots by SKU, item or lot number. Review warehouse, quantity, reserved, available, expiry and quality status. Restricted warehouse users skip company-wide reads. |
@@ -57,6 +58,19 @@ Screens keep English wording. `tr()` and `Words` in `lib/erp/core/language.dart`
 - **Needs attention** on Home lists what the ERP snapshot flags, most urgent first. Tap a line to open its list.
 - **Approvals** on Home covers supplier payments, write-offs, journals, stock adjustments, manufacturing orders, leave and timesheets. You cannot decide your own documents. Stock adjustments and manufacturing orders can be approved here, but cancelled only on the web.
 - **Account → My time and leave** clocks you in and out, submits your timesheet and requests or cancels leave. The ERP records the time. Your account must be linked to an employee.
+
+
+## Selling when the website is down
+
+1. **Before**: open **Sell** once a day while connected. "Ready for offline" under the till's name means the prices and
+   200 receipt numbers are on this device. In the menu, set an **Offline code**.
+2. **During**: keep selling. The till says "Offline" and takes cash, and card with the terminal's approval code. If the
+   app was closed, choose **Sell offline** on the sign-in page and enter the code. This works for 24 hours after the
+   last connection, and only on a shift that was already open.
+3. **After**: the app sends the sales by itself once the ERP answers. After **Sell offline**, sign in first. Close the
+   shift when nothing is waiting. Sales the ERP flags are for a manager to review on the web.
+
+Do not remove the app, clear its data or change phones while sales are waiting: they exist only on that device.
 
 ## Shop and warehouse workflows
 

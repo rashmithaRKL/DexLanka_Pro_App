@@ -220,6 +220,7 @@ class Ask {
     this.options,
     this.moment = false,
     this.past = false,
+    this.secret = false,
   });
   final String label, initial;
   final bool required, number;
@@ -233,6 +234,9 @@ class Ask {
 
   /// A [moment] that has already happened.
   final bool past;
+
+  /// A PIN or code: digits, hidden while typing.
+  final bool secret;
 }
 
 /// Asks for a few values. Pops the trimmed answers, or null when cancelled.
@@ -322,10 +326,14 @@ class _AskDialogState extends State<_AskDialog> {
     }
     return TextField(
       controller: inputs[i],
-      maxLength: field.number ? null : field.max,
+      maxLength: field.number || field.secret ? null : field.max,
       minLines: 1,
-      maxLines: field.number ? 1 : 3,
-      keyboardType: field.number
+      maxLines: field.number || field.secret ? 1 : 3,
+      obscureText: field.secret,
+      enableSuggestions: !field.secret,
+      keyboardType: field.secret
+          ? TextInputType.number
+          : field.number
           ? const TextInputType.numberWithOptions(decimal: true)
           : null,
       decoration: InputDecoration(labelText: tr(field.label)),

@@ -27,6 +27,9 @@ DexLanka Pro is the mobile app for companies that use the DexLanka ERP. [Company
 - The network address, hardware address and settings of the receipt printer you chose.
 - Your session, in the phone's protected storage, only if you turn on biometric unlock. Signing out removes it.
 - Stock work you saved while offline, until you send or delete it.
+- If you sell with the app: the till's prices, and sales the ERP has not recorded yet, until they are sent. Card sales
+  keep the approval code and, if entered, the last four digits. The app never asks for the full card number.
+- Your offline code, in a form that cannot be read back, if you set one.
 
 ## What the app does not do
 

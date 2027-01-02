@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
@@ -8,6 +10,8 @@ import '../../core/api.dart';
 import '../../core/language.dart';
 import '../../core/components.dart';
 import '../approvals/approvals.dart';
+import '../pos/till_page.dart';
+import '../pos/till_store.dart';
 import '../printing/printers.dart';
 import '../records/records.dart';
 import '../../core/device.dart';
@@ -52,6 +56,39 @@ class _WorkspaceState extends State<Workspace> {
     if (access.orders) Section.orders,
     Section.account,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!access.sells) return;
+    // Sales taken offline go out after the sign-in, also without opening the till.
+    unawaited(sendSales());
+    if (widget.user['role'] == 'CASHIER') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => sell());
+    }
+  }
+
+  Future<void> sendSales() async {
+    try {
+      final result = await TillStore(widget.api, widget.user).sync();
+      if (mounted && result.message.isNotEmpty) {
+        notifyUser(context, result.message);
+      }
+    } on ErpError {
+      // The till shows what still waits.
+    }
+  }
+
+  Future<void> sell() async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TillPage(widget.api, widget.user),
+      ),
+    );
+    if (mounted) setState(() => revision++);
+  }
 
   void select(Section section, {String query = '', bool awaiting = false}) {
     setState(() {
@@ -171,6 +208,15 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
         ),
+        floatingActionButton:
+            access.sells &&
+                const [Section.overview, Section.receipts].contains(selected)
+            ? FloatingActionButton.extended(
+                onPressed: sell,
+                icon: const Icon(Icons.point_of_sale),
+                label: const Words('Sell'),
+              )
+            : null,
         bottomNavigationBar: sections.length < 2
             ? null
             : NavigationBar(
@@ -471,7 +517,7 @@ class _OverviewState extends State<_Overview> {
       onRefresh: refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 88),
         children: [
           Row(
             children: [

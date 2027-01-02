@@ -10,6 +10,9 @@ import 'package:dexlanka_pro/erp/core/printing/finder.dart';
 import 'package:dexlanka_pro/erp/core/printing/network.dart';
 import 'package:dexlanka_pro/erp/core/printing/saved_printer.dart';
 import 'package:dexlanka_pro/erp/features/approvals/approvals.dart';
+import 'package:dexlanka_pro/erp/features/pos/pay_page.dart';
+import 'package:dexlanka_pro/erp/features/pos/till.dart';
+import 'package:dexlanka_pro/erp/features/pos/till_page.dart';
 import 'package:dexlanka_pro/erp/features/printing/printer_page.dart';
 import 'package:dexlanka_pro/erp/features/printing/printers.dart';
 import 'package:dexlanka_pro/erp/features/printing/receipt_slip.dart';
@@ -45,6 +48,8 @@ class _DeviceCheckState extends State<DeviceCheck> {
 
   // Build with --dart-define=DEXLANKA_QA_FILE=<path on this Mac>. The file holds
   // "account:page", where page is approvals, receipt, mytime, attention, printers, printer,
+  // till, cart (two products in the sale), wide (the same on a tablet), offline (waits
+  // until the server is stopped, then sells once and starts another sale), pay, done (a finished cash sale),
   // print (needs tool/fake_printer.dart on this Mac), a
   // BusinessView name, or detail-<BusinessView name>.
   static const qaFile = String.fromEnvironment('DEXLANKA_QA_FILE');
@@ -70,6 +75,12 @@ class _DeviceCheckState extends State<DeviceCheck> {
     'printers' => PrintersPage(me.object('tenant').label('name')),
     'printer' => PrinterPage(me.object('tenant').label('name')),
     'print' => PrintCheck(api, receipt!),
+    'till' => TillPage(api, me),
+    'cart' ||
+    'wide' ||
+    'pay' ||
+    'done' ||
+    'offline' => TillCheck(api, me, page!),
     'attention' => AttentionPage(api, Access(me), found),
     final name when name.startsWith('detail-') =>
       detail == BusinessView.sessions
@@ -199,5 +210,69 @@ class PrintCheck extends StatelessWidget {
             Text('${state.error ?? state.data ?? "Printing"}'),
       ),
     ),
+  );
+}
+
+/// The till with a sale in it, at one step of the payment.
+class TillCheck extends StatefulWidget {
+  const TillCheck(this.api, this.me, this.step, {super.key});
+  final ErpApi api;
+  final Json me;
+  final String step;
+  @override
+  State<TillCheck> createState() => _TillCheckState();
+}
+
+class _TillCheckState extends State<TillCheck> {
+  late final till = Till(widget.api, widget.me);
+  Sold? sold;
+  late final ready = prepare();
+
+  Future<void> prepare() async {
+    await till.start();
+    while (widget.step == 'offline' && till.online) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      await till.check();
+    }
+    final rows = till.pack!
+        .rows('items')
+        .where(
+          (row) =>
+              row['availability'] == 'AVAILABLE' && row['open_price'] != true,
+        );
+    for (final row in rows.take(2)) {
+      await till.add(row);
+    }
+    if (widget.step == 'offline') {
+      await till.pay(till.priced.total, cash: till.priced.total);
+      await till.add(rows.first);
+    }
+    if (widget.step == 'done') {
+      sold = await till.pay(till.priced.total, cash: till.priced.total + 5000);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: ready,
+    builder: (_, state) => state.connectionState != ConnectionState.done
+        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : state.hasError
+        ? Scaffold(body: Center(child: Text('${state.error}')))
+        : switch (widget.step) {
+            'pay' => PayPage(till),
+            'wide' => FittedBox(
+              child: SizedBox(
+                width: 1000,
+                height: 700,
+                child: MediaQuery(
+                  data: const MediaQueryData(size: Size(1000, 700)),
+                  child: TillPage(widget.api, widget.me, till: till),
+                ),
+              ),
+            ),
+            'done' => DonePage(till, sold!),
+            _ => TillPage(widget.api, widget.me, till: till),
+          },
   );
 }

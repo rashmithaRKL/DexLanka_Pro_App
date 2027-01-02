@@ -21,6 +21,16 @@ const _words = {
   'thanks': ('Thank you', 'ස්තූතියි', 'நன்றி'),
   'copy': ('COPY', 'පිටපත', 'நகல்'),
   'voided': ('VOIDED', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது'),
+  'offline': (
+    'OFFLINE SALE · WILL SYNC',
+    'නොබැඳි විකුණුම · පසුව යාවත්කාලීන වේ',
+    'ஆஃப்லைன் விற்பனை · பின்னர் ஒத்திசைக்கப்படும்',
+  ),
+  'reprint': (
+    'REPRINT · Attempt {0}',
+    'නැවත මුද්‍රණය · උත්සාහය {0}',
+    'மறு அச்சு · முயற்சி {0}',
+  ),
   'taxOn': ('{0} on {1}', '{1} මත {0}', '{1} மீது {0}'),
   'code': ('Code', 'කේතය', 'குறியீடு'),
   'warranty': (
@@ -84,7 +94,14 @@ Slip receiptSlip(Json receipt, int width) {
   }
 
   void marks() {
-    if (receipt['copy'] == true) slip.box(w('copy'));
+    final attempt = _number(receipt['print_attempt']);
+    if (receipt['offline'] == true) {
+      slip.box(w('offline'));
+    } else if (receipt['copy'] == true) {
+      slip.box(w('copy'));
+    } else if (attempt > 1) {
+      slip.box(w('reprint', ['$attempt']));
+    }
   }
 
   slip.text(field(sale, 'company'), scale: 1.35, bold: true, center: true);
@@ -159,11 +176,14 @@ Slip receiptSlip(Json receipt, int width) {
   if (_number(sale['discount_total']) != 0) {
     slip.pair(w('discounts'), _amount(-_number(sale['discount_total'])));
   }
-  slip
-    ..pair(
+  // Offline, only the ERP knows how much of the price is tax.
+  if (receipt['offline'] != true || sale['prices_include_tax'] != true) {
+    slip.pair(
       w(sale['prices_include_tax'] == true ? 'taxIncluded' : 'tax'),
       _amount(sale['tax_amount']),
-    )
+    );
+  }
+  slip
     ..pair(w('total'), _amount(sale['total_amount']), scale: 1.2, bold: true)
     ..rule();
   for (final tender in receipt.rows('tenders')) {

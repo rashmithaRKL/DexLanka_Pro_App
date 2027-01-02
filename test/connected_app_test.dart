@@ -1,5 +1,6 @@
 import 'package:dexlanka_pro/erp/core/api.dart';
 import 'package:dexlanka_pro/erp/features/session/connected_app.dart';
+import 'package:dexlanka_pro/erp/features/pos/till_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -353,6 +354,10 @@ void main() {
   testWidgets('a cashier gets a Home without company figures', (tester) async {
     final api = CashierApi();
     await signIn(tester, api);
+    // A cashier lands on the till, as on the web. Back leads to Home.
+    expect(find.byType(TillPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('Your sales receipts'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
     await tap(tester, 'Account');

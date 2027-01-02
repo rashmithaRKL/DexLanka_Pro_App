@@ -9,6 +9,8 @@ import '../../../widgets/basics.dart';
 import '../../core/api.dart';
 import '../../core/components.dart';
 import '../home/workspace.dart';
+import '../pos/till_page.dart';
+import '../pos/till_store.dart';
 import '../../core/language.dart';
 import '../../core/device.dart';
 
@@ -207,6 +209,9 @@ class _SignInState extends State<_SignIn> {
 
   late final unlock = DeviceUnlock(widget.api);
   late final available = unlock.enabled();
+
+  /// People with an offline code for the till on this device.
+  late final sellers = TillStore.offlinePeople(widget.api);
   Future<void> resume() async {
     if (busy) return;
     setState(() {
@@ -532,6 +537,34 @@ class _SignInState extends State<_SignIn> {
                                           label: const Words(
                                             'Unlock with biometrics',
                                           ),
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              if (!mfa && !authenticated)
+                                FutureBuilder<List<Json>>(
+                                  future: sellers,
+                                  builder: (context, state) =>
+                                      state.data?.isNotEmpty ?? false
+                                      ? TextButton.icon(
+                                          onPressed: busy
+                                              ? null
+                                              : () async {
+                                                  setState(() => busy = true);
+                                                  await openOffline(
+                                                    context,
+                                                    widget.api,
+                                                    state.data!,
+                                                  );
+                                                  if (mounted) {
+                                                    setState(
+                                                      () => busy = false,
+                                                    );
+                                                  }
+                                                },
+                                          icon: const Icon(
+                                            Icons.point_of_sale_outlined,
+                                          ),
+                                          label: const Words('Sell offline'),
                                         )
                                       : const SizedBox.shrink(),
                                 ),

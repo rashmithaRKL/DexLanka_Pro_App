@@ -6,9 +6,23 @@ import 'dart:math';
 typedef Json = Map<String, dynamic>;
 
 class ErpError implements Exception {
-  const ErpError(this.message, [this.status]);
+  const ErpError(
+    this.message, [
+    this.status,
+    this.data = const {},
+    this.sent = true,
+  ]);
   final String message;
   final int? status;
+
+  /// What the ERP added to a refusal, such as the approvals a sale needs.
+  final Json data;
+
+  /// False when a command certainly never left this device.
+  final bool sent;
+
+  /// No usable answer: the command may or may not have been recorded.
+  bool get unreachable => status == null || status! >= 500;
   @override
   String toString() => message;
 }
@@ -161,7 +175,7 @@ class ErpApi {
                 )
               : 'Request declined by the ERP.',
       };
-      throw ErpError(message, status);
+      throw ErpError(message, status, data is Json ? data : const {});
     }
     if (data is! Json) throw invalidReply;
     return data;
@@ -175,6 +189,7 @@ class ErpApi {
     Json? csrf,
     Json? owner,
     String? key,
+    int wait = 25,
   }) async {
     try {
       return await _exchange(
@@ -185,7 +200,7 @@ class ErpApi {
         csrf: csrf,
         owner: owner,
         key: key,
-      ).timeout(Duration(seconds: path == 'assistant/ask' ? 40 : 25));
+      ).timeout(Duration(seconds: path == 'assistant/ask' ? 40 : wait));
     } on TimeoutException {
       if (!path.startsWith('auth/') || path == 'auth/csrf') {
         throw const ErpError(
@@ -213,8 +228,14 @@ class ErpApi {
     String? key,
     Json? owner,
     bool form = false,
+    int wait = 25,
   }) async {
-    final token = await _send('auth/csrf');
+    final Json token;
+    try {
+      token = await _send('auth/csrf', wait: wait < 10 ? wait : 10);
+    } on ErpError catch (e) {
+      throw ErpError(e.message, e.status, e.data, false);
+    }
     if (!const [
           'x-csrf-token',
           'x-xsrf-token',
@@ -230,6 +251,7 @@ class ErpApi {
       csrf: token,
       owner: owner,
       key: key,
+      wait: wait,
     );
   }
 
@@ -478,6 +500,45 @@ class ErpApi {
       throw invalidReply;
     }
     return result;
+  }
+
+  /// Short waits: a till that gets no answer sells offline instead.
+  static const _tillWait = 8;
+
+  /// Registers, the open shift, payment methods, quick keys and held sales.
+  Future<Json> till([String? register]) =>
+      _send('pos/till', query: {'registerId': ?register}, wait: _tillWait);
+
+  /// Everything this device needs to sell on [register], online or offline.
+  Future<Json> tillPack(String register, String device) => _send(
+    'pos/offline/pack',
+    query: {'registerId': register, 'deviceId': device},
+  );
+  Future<Json> tillScan(String register, String code) => _send(
+    'pos/scan',
+    query: {'registerId': register, 'code': code},
+    wait: _tillWait,
+  );
+  Future<Json> approvers(String register) =>
+      _send('pos/approvers', query: {'registerId': register}, wait: _tillWait);
+  Future<Json> quote(String register, Json cart) => _post(
+    'pos/registers/${Uri.encodeComponent(register)}/quote',
+    cart,
+    wait: _tillWait,
+  );
+
+  /// One till command below `pos/`, such as `sales` or `sessions/<id>/close`.
+  Future<Json> pos(String path, Json body, String key) =>
+      _post('pos/$path', body, key: key);
+
+  /// Whether the ERP answers at all. Needs no sign-in.
+  Future<bool> answers() async {
+    try {
+      await _send('auth/csrf', wait: _tillWait);
+      return true;
+    } on ErpError catch (e) {
+      return !e.unreachable;
+    }
   }
 
   Future<Json> lots({String search = '', String? before}) =>
@@ -1006,6 +1067,9 @@ class Access {
   bool get myTime =>
       !scoped && includes('WORKFORCE') && user['role'] != 'CASHIER';
   bool get canReprint => receipts && user['role'] != 'FINANCE';
+
+  /// Sells at a till. A cashier only reaches the registers assigned to them.
+  bool get sells => canReprint;
   bool get reports => receipts && user['role'] != 'CASHIER';
   bool mayApprove(Json order, List<Json> policies) {
     if (!orders ||
